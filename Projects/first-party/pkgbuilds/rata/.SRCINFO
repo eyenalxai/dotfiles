@@ -1,6 +1,6 @@
 pkgbase = rata
 	pkgdesc = Linear issue tracking for agent workflows: triage, tickets and wayfinding from the terminal
-	pkgver = 0.11.0
+	pkgver = 0.12.0
 	pkgrel = 1
 	url = https://github.com/eyenalxai/rata
 	arch = x86_64
@@ -10,7 +10,7 @@ pkgbase = rata
 	depends = glibc
 	options = !strip
 	options = !debug
-	source = rata-0.11.0.tar.gz::https://github.com/eyenalxai/rata/archive/refs/tags/v0.11.0.tar.gz
-	sha256sums = 408ba42b3a88a299e49e17abc02123735f30038b2a41d28497baca9f823ad218
+	source = rata-0.12.0.tar.gz::https://github.com/eyenalxai/rata/archive/refs/tags/v0.12.0.tar.gz
+	sha256sums = 46cd158b9fea37a82350e2d5f53a6b94a031baf810d2c5f7f2d2e21e7f02fb70
 
 pkgname = rata
