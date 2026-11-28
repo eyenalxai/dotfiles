@@ -32,11 +32,14 @@ tracker document health. Fix a failed first command before you retry.
 The setup commands live under `admin`:
 
 - `printf '%s' "$LINEAR_API_KEY" | rata admin auth login --with-token` stores a
-  key. The key resolves as `LINEAR_API_KEY`, the repository workspace, then
-  `default`; `rata admin workspace use <name>` selects a profile.
+  key. The key resolves as `LINEAR_API_KEY`, the repository workspace, then the
+  default profile; `rata admin workspace use <name>` selects a profile.
+  `rata admin auth logout` removes the default profile, promotes the next
+  profile by name and reports it as `defaultProfile`.
 - `rata admin link --team <key>` links the repository and sets the team
-  timezone. A stale stored key is repaired on read with a warning; follow the
-  repair hint when `status` reports it.
+  timezone. A warm read keeps the linked key and repairs only a stale team UUID;
+  use `--refresh` to fetch a renamed key. Follow the repair hint when `status`
+  reports a missing team.
 - `rata admin doctor` checks the known `rata` commands and removed flags in the
   tracker document.
   `--write` repairs the generated command block.
@@ -83,11 +86,19 @@ printf 'Done in PR #12.' | rata issue close <ref> --comment-file -
 the document. `--dry-run` returns the plan and writes nothing.
 `--if-unchanged <snapshot>` exits 4 when the issue changed. A no-op returns
 `skipped`. A partial failure returns the applied actions and the failed action.
+The post-write read returns the current issue. When the post-write read fails,
+`issue` is `null`, `warning` names the read error, and the write still succeeds.
 
 `issue publish` takes one document with `team`, `parent`, `defaults` and `nodes`.
 Each node requires `key`, `kind` and `title`; `body`, `priority`, `labels`,
-`assignee`, `state`, `parent` and `blockedBy` are optional. A retry reuses the
-nodes and skips the edges that already exist.
+`assignee`, `state`, `parent` and `blockedBy` are optional. Use a unique `key`
+per child. The key is the node identity: a retry with the same key reuses the
+issue, and a new key creates a new issue. A retry reuses the nodes and skips the
+edges that already exist. A reused node reports the stored title, parent,
+labels, priority, state and assignee, plus `changed` and the changed field names
+in `changes`. The retry keeps the stored values and never updates or rejects the
+node; `result.warning` names the changed fields and the next step. Linear does
+not store `kind`, so a reused node reports `kind: null`.
 
 `issue start` claims an unassigned issue, skips your own claim, and exits 4 with
 the holder when another user holds it; `--take` reassigns. `issue handoff`

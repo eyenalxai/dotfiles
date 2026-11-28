@@ -52,7 +52,7 @@ Generated from the command registry by `bun run docs:generate`. Do not edit this
 | `rata admin auth` | Manage Linear authentication |
 | `rata admin auth login` | Store a Linear API key as a workspace profile |
 | `rata admin auth status` | Show the selected profile, viewer and organization |
-| `rata admin auth logout` | Remove one stored workspace profile |
+| `rata admin auth logout` | Remove a stored workspace profile, or the default profile |
 | `rata admin link` | Bind this repository to a Linear team and set its timezone |
 | `rata admin unlink` | Remove the stored link of this repository |
 | `rata admin workspace` | Manage the stored Linear workspace profiles |
@@ -473,7 +473,7 @@ rata admin auth login [flags]
 
 **Examples**
 
-- `pbpaste | rata admin auth login --with-token`: Store the API key from the clipboard as the default profile
+- `pbpaste | rata admin auth login --with-token`: Store the API key from the clipboard; the first profile becomes the default
 - `pbpaste | rata admin auth login --with-token --workspace work`: Store the API key as the work profile
 
 ##### `rata admin auth status`
@@ -492,7 +492,7 @@ rata admin auth status [flags]
 
 ##### `rata admin auth logout`
 
-Remove one stored workspace profile
+Remove a stored workspace profile, or the default profile
 
 ```text
 rata admin auth logout [flags]
@@ -503,6 +503,12 @@ rata admin auth logout [flags]
 | Name | Type | Required | Description |
 | --- | --- | --- | --- |
 | `--workspace <string>` | `string` | no | Workspace profile name |
+
+**Examples**
+
+- `rata admin auth logout`: Remove the default profile and select the next profile by name
+- `rata admin auth logout --workspace work`: Remove the work profile
+- `rata admin auth logout --format json`: Report removed, defaultProfile and remaining as JSON
 
 #### `rata admin link`
 
@@ -960,11 +966,21 @@ object with code `usage`; help prints only for `--help`. A partial apply writes
 one resource document with `result.status: "failed"`, the applied actions, the
 failed action and `result.error`, and exits with the failed action's code.
 
+Linear requests time out after 30 seconds. Set `RATA_LINEAR_TIMEOUT` to an
+Effect duration string such as `10 seconds` or `500 millis`. A timeout surfaces
+as the retryable `network` error.
+
+Reads retry a network fault, a 5xx or a 429 up to three times. Writes retry only
+a 429. A write that asks for a wait longer than 30 seconds fails with
+`rate_limited`, `retryAfterSeconds` and exit code 6 instead of sleeping. A 5xx
+after a write does not run the mutation again.
+
 ## Setup
 
 `admin auth login --with-token [--workspace <name>]` saves a key from stdin;
 `admin auth status`, `admin auth logout`, `admin workspace list` and
-`admin workspace use <name>` manage it; `admin unlink` removes the link and
+`admin workspace use <name>` manage it. `auth logout --format json` reports
+`removed`, `defaultProfile` and `remaining`; `admin unlink` removes the link and
 defaults. `status [--refresh]` prints the repo, workspace, key source, team,
 project, defaults, states, labels, triage map, cache age, document health, viewer
 and org. The team detail is cached in SQLite for seven days. A warm `status`
@@ -972,15 +988,21 @@ makes no Linear request; `--refresh` reads Linear and replaces the cache. `admin
 link [--team] [--project] [--workspace] [--create --name]` links the repo and
 stores the team UUID; without `--team` it prompts and sets the team timezone.
 `admin config show`, `admin config set` and `admin config unset` manage the issue
-defaults; `--label` replaces the list. `admin doctor` checks the generated
-command block in the tracker document; `--write` repairs it. `admin api --query`
-or a query on stdin runs one read-only GraphQL request and returns its `data`.
+defaults; `--label` replaces the list. `admin config set --dry-run` and
+`admin config unset --dry-run` print `{ dryRun, actions }`, and each action
+carries `action`, `target`, `status` and `changes`. `admin doctor` checks the
+generated command block in the tracker document; `--write` repairs it.
+`admin api --query` or a query on stdin runs one read-only GraphQL request and
+returns its `data`.
 
 The key resolves as `LINEAR_API_KEY`, the repository `workspace`, then
 `default`. A stored team resolves by UUID, key, then name. A stale UUID or key
 that resolves is repaired with a warning; `status` keeps the warning. A warm
 cache can serve the stored UUID for up to seven days; `--refresh` revalidates
-it. A team that no longer exists fails a read with `not_found` and the repair
+it. A link invalidates the cached detail of the linked team. A warm repair
+writes only the team UUID and never writes a cached key over the linked key. A
+cache write or invalidation failure warns and does not fail the command. A
+team that no longer exists fails a read with `not_found` and the repair
 hint; `status` exits 0 with `team`, `defaults` and `cache` at `null` and
 `states` and `labels` empty. The triage map and the document health stay. A
 legacy `.rata.json` is imported and removed on first use; a failed remove warns.
@@ -1131,13 +1153,19 @@ every action before it writes. It touches only named fields and objects. A bad
 state, label or heading fails before the first write. A partial failure returns
 the applied actions, `failed` and `error`; the exit code is the failed action's.
 
-`--dry-run` returns the same `{ issue, result }` with `dryRun: true` and writes
-nothing. `--if-unchanged <snapshot>` checks `result.snapshot` once before the
-first mutation; a mismatch exits 4. A no-op returns `status: "skipped"`.
+`--dry-run` returns the same `{ issue, result, warning }` with `dryRun: true`
+and writes nothing. `--if-unchanged <snapshot>` checks `result.snapshot` once
+before the first mutation; a mismatch exits 4. A no-op returns
+`status: "skipped"`. A successful post-write read returns the current issue.
+When the post-write read fails, `issue` is `null`, `warning` names the read
+error, and the write result stays authoritative; the command does not fail. A
+dry run makes the same post-write read after the plan.
 
 Sections: `replace` requires the heading and fails with `not_found` when it is
 missing; `append` adds to an existing section or creates a missing `## heading`
-at the end. A heading that appears more than once is a `conflict`.
+at the end. A heading that appears more than once is `ambiguous`. An edit to a
+parent section and an edit to its nested child in one document are also
+`ambiguous`, and nothing is written.
 
 Comment: `issue apply` requires `comment.dedupeKey`. The key is scoped to the
 issue; a retry returns `skipped`. `issue comment <ref> --body-file -` posts one
@@ -1153,13 +1181,19 @@ alone. `issue relate <ref> (--blocks|--blocked-by|--related|--duplicate)
 `parent`, `defaults` and `nodes`. Each node requires `key`, `kind` and `title`;
 `body`, `priority`, `labels`, `assignee`, `state`, `parent` and `blockedBy` are
 optional. A parent or a blocker may name a node key or an existing issue
-reference. The engine orders the nodes, derives a stable client UUID from the
-parent and key (the team scopes a top-level node), reads the existing ids before
-it creates, and creates up to 50 nodes per `issueBatchCreate`. It adds only the
-missing blocking edges. A cycle or an unknown key fails before the first write.
-A retry reuses the nodes and skips the edges that already exist. `kind` is
-recorded on the node and in the result; in this slice it does not set labels or
-assignees. The result is `{ nodes, edges, result }`; `--dry-run` writes nothing.
+reference. Use a unique `key` per child. The key is the node identity: a retry
+with the same key reuses the issue, and a new key creates a new issue. The
+engine orders the nodes, derives a stable client UUID from the parent and key
+(the team scopes a top-level node), reads the existing ids before it creates,
+and creates up to 50 nodes per `issueBatchCreate`. It adds only the missing
+blocking edges. A cycle or an unknown key fails before the first write. A retry
+reuses the nodes and skips the edges that already exist. A reused node reports
+the stored title, parent, labels, priority, state and assignee, plus `changed`
+and the changed field names in `changes`. The retry keeps the stored values; it
+does not update or reject the node. `result.warning` names the changed fields and
+the next step. Linear does not store `kind`, so a reused node reports
+`kind: null`; the create path echoes the document value. The result is
+`{ nodes, edges, result }`; `--dry-run` writes nothing.
 
 ### Lifecycle
 

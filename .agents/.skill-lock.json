@@ -302,10 +302,10 @@
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/rata.git",
       "skillPath": "skills/rata/SKILL.md",
-      "skillFolderHash": "b69e7c730bdc9d55f3a648ad6388e513bc5a84b2",
+      "skillFolderHash": "de788ffbd14c2b78c218a356005010c80bf0f719",
       "installedAt": "2026-10-05T11:45:07.275Z",
-      "updatedAt": "2026-11-28T10:59:46.409Z",
-      "commit": "ccd8a2c441dda83159c83c719660aa2d71eb16ad"
+      "updatedAt": "2026-11-28T18:00:20.401Z",
+      "commit": "d3dfe57f69c70683bb7365aa7ef6173664e766f1"
     },
     "handoff": {
       "source": "eyenalxai/skills",
