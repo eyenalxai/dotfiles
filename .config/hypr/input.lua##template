@@ -33,6 +33,17 @@ hl.config({
 {% endif %}
 })
 
+{% if yadm.hostname == "bijibendiannao" %}
+-- Internal Apple keyboard only: Command -> Control, Option -> Super,
+-- Control -> Alt. The mac rules in ~/.config/xkb add the mac:rotation option;
+-- scoping it to this device leaves external keyboards untouched.
+hl.device({
+  name = "apple-spi-keyboard",
+  kb_rules = "mac",
+  kb_options = "grp:caps_toggle,shift:both_capslock_cancel,mac:rotation",
+})
+{% endif %}
+
 -- App-specific touchpad scroll speeds.
 -- o.window("(Alacritty|kitty|foot)", { scroll_touchpad = 1.5 })
 -- o.window("com.mitchellh.ghostty", { scroll_touchpad = 0.2 })

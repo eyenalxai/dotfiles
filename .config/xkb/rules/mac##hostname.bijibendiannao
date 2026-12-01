@@ -1,0 +1,7 @@
+// Rules used only by the internal Apple SPI keyboard.
+// Pull in Omarchy's rules (which pull in the system evdev rules), then add the
+// MacBook modifier rotation as a symbols option.
+! include /etc/xkb/rules/evdev
+
+! option = symbols
+  mac:rotation = +mac(rotation)

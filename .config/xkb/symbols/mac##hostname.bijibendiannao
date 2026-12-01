@@ -1,0 +1,16 @@
+// MacBook modifier rotation: Command -> Control, Option -> Super, Control -> Alt.
+// Loaded only for the internal Apple SPI keyboard, for which it is selected by
+// kb_rules "mac" and the mac:rotation option in ~/.config/hypr/input.lua.
+partial modifier_keys
+xkb_symbols "rotation" {
+    key <LCTL> { [ Alt_L ], type[group1] = "ONE_LEVEL" };
+    key <LALT> { [ Super_L ], type[group1] = "ONE_LEVEL" };
+    key <LWIN> { [ Control_L ], type[group1] = "ONE_LEVEL" };
+    key <RCTL> { [ Alt_R ], type[group1] = "ONE_LEVEL" };
+    key <RALT> { [ Super_R ], type[group1] = "ONE_LEVEL" };
+    key <RWIN> { [ Control_R ], type[group1] = "ONE_LEVEL" };
+
+    modifier_map Mod1 { <LCTL>, <RCTL> };
+    modifier_map Mod4 { <LALT>, <RALT> };
+    modifier_map Control { <LWIN>, <RWIN> };
+};
