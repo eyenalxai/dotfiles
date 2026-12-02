@@ -1,0 +1,134 @@
+# Maintainer: ulezot
+
+_pkgname=crypt
+pkgname=crypt-desktop
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Crypt: local-first mail client with a server on each machine'
+arch=('x86_64' 'aarch64')
+url='https://github.com/anomalyco/crypt'
+license=('MIT' 'OFL-1.1' 'Apache-2.0')
+depends=(
+  'fontconfig'
+  'gcc-libs'
+  'glibc'
+  'hicolor-icon-theme'
+  'libx11'
+  'libxkbcommon'
+  'vulkan-icd-loader'
+  'wayland'
+  'xdg-utils'
+)
+makedepends=(
+  'binaryen'
+  'brotli'
+  'desktop-file-utils'
+  'git'
+  'pkgconf'
+  'python'
+  'rust'
+  'rust-wasm'
+)
+optdepends=(
+  'gnome-keyring: Secret Service keyring for account passwords'
+  'mesa: Vulkan driver for GPU rendering'
+  'xdg-desktop-portal: native file dialogs'
+)
+# !lto: makepkg's -flto=auto turns the bundled SQLite and ring C objects into
+# GCC bitcode, which rustc's lld cannot link.
+# !debug: a release Rust build ships no debug info to split out.
+options=('!debug' '!lto' 'strip')
+
+# The app serves the browser UI from /usr/share/crypt/web, so the package builds
+# apps/web as well as the two native binaries. web-build.sh fetches its seven
+# optional-script fonts from pinned URLs and checks their SHA-256; the same files
+# are sources here so the build needs no network. Inter and IBM Plex Mono come
+# from the pinned Rune checkout that Cargo fetches.
+source=(
+  "$_pkgname-$pkgver.tar.gz::https://github.com/anomalyco/crypt/archive/refs/tags/v$pkgver.tar.gz"
+  'ly.anoma.inbox.desktop'
+  'NotoColorEmoji.ttf::https://github.com/googlefonts/noto-emoji/raw/v2.047/fonts/Noto-COLRv1.ttf'
+  'NotoSansArabic.ttf::https://github.com/google/fonts/raw/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosansarabic/NotoSansArabic%5Bwdth%2Cwght%5D.ttf'
+  'NotoSansHebrew.ttf::https://github.com/google/fonts/raw/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosanshebrew/NotoSansHebrew%5Bwdth%2Cwght%5D.ttf'
+  'NotoSansThai.ttf::https://github.com/google/fonts/raw/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosansthai/NotoSansThai%5Bwdth%2Cwght%5D.ttf'
+  'NotoSansDevanagari.ttf::https://github.com/google/fonts/raw/5026800714d07231937d92eb4cceabf06e05d74e/ofl/notosansdevanagari/NotoSansDevanagari%5Bwdth%2Cwght%5D.ttf'
+  'DroidSansFallbackFull.ttf::https://github.com/aosp-mirror/platform_frameworks_base/raw/android-4.4.4_r2/data/fonts/DroidSansFallbackFull.ttf'
+  'NanumGothic.ttf::https://github.com/google/fonts/raw/5026800714d07231937d92eb4cceabf06e05d74e/ofl/nanumgothic/NanumGothic-Regular.ttf'
+)
+sha256sums=(
+  '98d5552c9514322380a5a4e511e99aa8c45a2dc41f1e5bb3f95995d4f91d837a'
+  'cd238b7612fed89a4b504d6b42c25a329b59012c61d6215778e89db25fe2143c'
+  '23549f29b5ad741fcb4c025b8dc44652ff0f459892467ebcccec1e6bbe839b44'
+  '63111b5b2e074dd48cc67692e0a2726d86ee94c1c37fe8598257b7b4e87e869e'
+  '7ef36a2c3593758cdb622e1bdef4f84523e92fbc3ccc667438dd80ff54c2de88'
+  '5a1c559bb539583c8a1fd99d1c5b9491e5e14478c9cd2bd0970d5c3096cc9ef8'
+  '14ec4af41f27482216d1c2229f417ff9b1425e1babb014e57d1d40d03229853e'
+  '97320619b0f1ce4a7cda74cf064a0ce44ef3091287bc42755597e177cccf94c2'
+  '76f45ef4a6bcff344c837c95a7dcc26e017e38b5846d5ae0cdcb5b86be2e2d31'
+)
+
+prepare() {
+  cd "$_pkgname-$pkgver"
+
+  # Fetches every target's dependencies, including the wasm crates and the
+  # macOS-only keyring crate that a native build alone would leave out.
+  cargo fetch --locked
+
+  # scripts/web-build.sh requires the CLI to match Cargo.lock's wasm-bindgen
+  # exactly, and Arch's wasm-bindgen package can lag the lock.
+  cargo install --locked --version 0.2.130 --root "$srcdir/wasm-bindgen" wasm-bindgen-cli
+
+  # web-build.sh looks here first and downloads only when a file is missing or
+  # has the wrong hash.
+  install -d target/web-fonts
+  install -m644 "$srcdir"/{NotoColorEmoji,NotoSansArabic,NotoSansHebrew,NotoSansThai,NotoSansDevanagari,DroidSansFallbackFull,NanumGothic}.ttf target/web-fonts/
+}
+
+build() {
+  cd "$_pkgname-$pkgver"
+  export CARGO_NET_OFFLINE=true
+  # Keep the build directory out of panic messages in the binaries and the wasm.
+  export RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$srcdir=/build"
+
+  cargo build --release --locked --frozen --no-default-features -p inbox-desktop -p inboxctl
+
+  PATH="$srcdir/wasm-bindgen/bin:$PATH" bash scripts/web-build.sh --package
+}
+
+check() {
+  cd "$_pkgname-$pkgver"
+
+  local home="$srcdir/check-home"
+  install -d "$home"
+  local version
+  version=$(env -i HOME="$home" PATH=/usr/bin:/bin ./target/release/inbox --version)
+  grep -q "^Inbox $pkgver" <<<"$version"
+  grep -q '^test mode: no' <<<"$version"
+  grep -q '^real profile: may open it' <<<"$version"
+
+  env -i HOME="$home" PATH=/usr/bin:/bin ./target/release/inboxctl --help >/dev/null
+
+  test -s target/web/index.html
+  test -s target/web/app_bg.wasm
+
+  desktop-file-validate "$srcdir/ly.anoma.inbox.desktop"
+}
+
+package() {
+  cd "$_pkgname-$pkgver"
+
+  install -Dm755 target/release/inbox "$pkgdir/usr/bin/inbox"
+  install -Dm755 target/release/inboxctl "$pkgdir/usr/bin/inboxctl"
+
+  install -Dm644 "$srcdir/ly.anoma.inbox.desktop" \
+    "$pkgdir/usr/share/applications/ly.anoma.inbox.desktop"
+  install -Dm644 apps/desktop/assets/Inbox-512.png \
+    "$pkgdir/usr/share/icons/hicolor/512x512/apps/ly.anoma.inbox.png"
+  install -Dm644 apps/desktop/assets/Inbox-192.png \
+    "$pkgdir/usr/share/icons/hicolor/192x192/apps/ly.anoma.inbox.png"
+  install -Dm644 apps/desktop/assets/Inbox.svg \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/ly.anoma.inbox.svg"
+
+  install -d "$pkgdir/usr/share/crypt/web"
+  cp -a target/web/. "$pkgdir/usr/share/crypt/web/"
+}

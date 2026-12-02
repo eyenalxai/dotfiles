@@ -1,0 +1,14 @@
+# nvchecker configuration file.
+# Run from this directory: nvchecker -c .nvchecker.toml
+# Docs: https://nvchecker.readthedocs.io/
+#
+# The git source reads the tags with `git ls-remote`, so it needs no GitHub
+# API token. Stable releases are tagged v<version> on the dev branch. The
+# release workflow also creates short-lived v0.0.0-test-<run> tags, which the
+# regex keeps out of the comparison.
+
+[crypt-desktop]
+source = "git"
+git = "https://github.com/anomalyco/crypt.git"
+prefix = "v"
+include_regex = '^v[0-9]+\.[0-9]+\.[0-9]+$'

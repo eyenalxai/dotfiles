@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Crypt
+Exec=inbox %u
+Icon=ly.anoma.inbox
+Categories=Network;Email;
+MimeType=x-scheme-handler/mailto;x-scheme-handler/inbox;
+StartupWMClass=ly.anoma.inbox
+StartupNotify=true
