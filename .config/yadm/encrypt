@@ -5,7 +5,6 @@
 .ssh/config
 .config/amneziavpn/secrets.env
 .local/share/zoxide/db.txt
-.local/state/omarchy/clipboard-history.json
 .config/aerc/accounts.conf
 
 # animations.dev skills (paid course content — keep encrypted, never track in plaintext)
