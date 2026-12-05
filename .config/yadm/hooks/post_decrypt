@@ -9,8 +9,11 @@ fi
 HIST_DB="$HOME/.config/nushell/history.sqlite3"
 HIST_LOCAL_PRE="$HOME/.config/nushell/history.sqlite3.local_pre_decrypt"
 
-ZO_DB="$HOME/.local/share/zoxide/db.zo"
-ZO_LOCAL_PRE="$HOME/.local/share/zoxide/db.zo.local_pre_decrypt"
+ZO_DB="$HOME/.local/share/zoxide/db.txt"
+ZO_LOCAL_PRE="$HOME/.local/share/zoxide/db.txt.local_pre_decrypt"
+# zoxide <= 0.10 used a binary db.zo; archives made before 0.11 still contain it.
+ZO_LEGACY_DB="$HOME/.local/share/zoxide/db.zo"
+ZO_LEGACY_PRE="$HOME/.local/share/zoxide/db.zo.local_pre_decrypt"
 
 CLIP_JSON="$HOME/.local/state/omarchy/clipboard-history.json"
 CLIP_LOCAL_PRE="$HOME/.local/state/omarchy/clipboard-history.json.local_pre_decrypt"
@@ -23,8 +26,11 @@ if [ -n "$YADM_HOOK_EXIT" ] && [ "$YADM_HOOK_EXIT" -ne 0 ]; then
     if [ -f "$HIST_LOCAL_PRE" ] && [ ! -f "$HIST_DB" ]; then
         mv "$HIST_LOCAL_PRE" "$HIST_DB"
     fi
-    if [ -f "$ZO_LOCAL_PRE" ] && [ ! -f "$ZO_DB" ]; then
-        mv "$ZO_LOCAL_PRE" "$ZO_DB"
+    if [ -f "$ZO_LOCAL_PRE" ]; then
+        mv -f "$ZO_LOCAL_PRE" "$ZO_DB"
+    fi
+    if [ -f "$ZO_LEGACY_PRE" ]; then
+        mv -f "$ZO_LEGACY_PRE" "$ZO_LEGACY_DB"
     fi
     if [ -f "$CLIP_LOCAL_PRE" ]; then
         mv "$CLIP_LOCAL_PRE" "$CLIP_JSON"
@@ -130,14 +136,56 @@ EOF
 fi
 
 # Two-way merge for Zoxide cache
-if ([ -f "$ZO_DB" ] || [ -f "$ZO_LOCAL_PRE" ]) && command -v python3 >/dev/null 2>&1; then
+if ([ -f "$ZO_DB" ] || [ -f "$ZO_LOCAL_PRE" ] || [ -f "$ZO_LEGACY_DB" ] || [ -f "$ZO_LEGACY_PRE" ]) && command -v python3 >/dev/null 2>&1; then
     python3 - << 'EOF'
-import os, struct, re, tempfile
+import os, re, struct, tempfile
 
-zo_db = os.path.expanduser("~/.local/share/zoxide/db.zo")
-zo_local_pre = os.path.expanduser("~/.local/share/zoxide/db.zo.local_pre_decrypt")
+zo_db = os.path.expanduser("~/.local/share/zoxide/db.txt")
+zo_legacy = os.path.expanduser("~/.local/share/zoxide/db.zo")
+zo_local_pre = os.path.expanduser("~/.local/share/zoxide/db.txt.local_pre_decrypt")
+zo_legacy_pre = os.path.expanduser("~/.local/share/zoxide/db.zo.local_pre_decrypt")
 
-def read_zo(path):
+# Mirrors MIN_RANK/MAX_RANK in zoxide's src/db/mod.rs.
+MIN_RANK = 0.01
+MAX_RANK = 9_999_999.99
+UTF8_BOM = b"\xef\xbb\xbf"
+
+# zoxide >= 0.11: "<timestamp> <rank> <path>" per line, whitespace separated.
+def read_txt(path):
+    if not os.path.exists(path):
+        return {}
+    entries = {}
+    bad = 0
+    try:
+        with open(path, "rb") as f:
+            data = f.read()
+        if data.startswith(UTF8_BOM):
+            data = data[len(UTF8_BOM):]
+        for line in data.split(b"\n"):
+            line = line.rstrip(b"\r")
+            if not line.strip():
+                continue
+            try:
+                ts_str, rank_str, p = line.decode("utf-8").lstrip().split(None, 2)
+                ts = max(int(ts_str), 0)
+                rank = float(rank_str)
+            except (UnicodeDecodeError, ValueError):
+                bad += 1
+                continue
+            if not p:
+                bad += 1
+                continue
+            old = entries.get(p)
+            if old is None or (rank, ts) > old:
+                entries[p] = (rank, ts)
+    except OSError as e:
+        print(f"Warning: could not read {path}: {e}")
+    if bad:
+        print(f"Warning: skipped {bad} malformed line(s) in {path}.")
+    return entries
+
+# zoxide <= 0.10: bincode-serialized binary database.
+def read_legacy_zo(path):
     if not os.path.exists(path):
         return {}
     try:
@@ -157,32 +205,38 @@ def read_zo(path):
             path_bytes = data[offset:offset+path_len]
             offset += path_len
             if offset + 16 > len(data): break
-            score, = struct.unpack_from("<d", data, offset)
+            rank, = struct.unpack_from("<d", data, offset)
             offset += 8
             ts, = struct.unpack_from("<Q", data, offset)
             offset += 8
-            entries[path_bytes.decode("utf-8", errors="replace")] = (score, ts)
+            entries[path_bytes.decode("utf-8", errors="replace")] = (rank, ts)
         return entries
-    except Exception:
+    except Exception as e:
+        print(f"Warning: could not read legacy {path}: {e}")
         return {}
 
-def write_zo(path, entries):
+def write_txt(path, entries):
     out = bytearray()
-    out.extend(struct.pack("<I", 3))
-    out.extend(struct.pack("<Q", len(entries)))
-    for p_str, (score, ts) in entries.items():
-        p_bytes = p_str.encode("utf-8")
-        out.extend(struct.pack("<Q", len(p_bytes)))
-        out.extend(p_bytes)
-        out.extend(struct.pack("<d", score))
-        out.extend(struct.pack("<Q", ts))
+    for p in sorted(entries):
+        rank, ts = entries[p]
+        if "\n" in p or "\r" in p:
+            continue
+        if rank != rank:  # NaN
+            rank = MIN_RANK
+        rank = min(max(rank, MIN_RANK), MAX_RANK)
+        out.extend(f"{ts:010d}\t{rank:010.2f}\t{p}\n".encode("utf-8"))
     dir_name = os.path.dirname(path)
     os.makedirs(dir_name, exist_ok=True)
-    temp_fd, temp_path = tempfile.mkstemp(suffix=".zo", dir=dir_name)
+    temp_fd, temp_path = tempfile.mkstemp(suffix=".txt", dir=dir_name)
     os.close(temp_fd)
-    with open(temp_path, "wb") as f:
-        f.write(out)
-    os.replace(temp_path, path)
+    try:
+        with open(temp_path, "wb") as f:
+            f.write(out)
+        os.replace(temp_path, path)
+    except Exception:
+        if os.path.exists(temp_path):
+            os.remove(temp_path)
+        raise
 
 def normalize_path(path_str):
     local_home = os.path.expanduser("~")
@@ -192,38 +246,50 @@ def normalize_path(path_str):
         return local_home + rest
     return path_str
 
-incoming = read_zo(zo_db)
-local = read_zo(zo_local_pre)
+def merge_into(target, source, normalize=False):
+    for p, (rank, ts) in source.items():
+        np = normalize_path(p) if normalize else p
+        if np in target:
+            r_old, t_old = target[np]
+            target[np] = (max(r_old, rank), max(t_old, ts))
+        else:
+            target[np] = (rank, ts)
 
-# Normalize foreign home directory prefixes in incoming database
-norm_incoming = {}
-for p, (score, ts) in incoming.items():
-    np = normalize_path(p)
-    if np in norm_incoming:
-        s_old, t_old = norm_incoming[np]
-        norm_incoming[np] = (max(s_old, score), max(t_old, ts))
-    else:
-        norm_incoming[np] = (score, ts)
+try:
+    # Incoming: what yadm just restored. Older archives only carry db.zo.
+    incoming = {}
+    merge_into(incoming, read_txt(zo_db), normalize=True)
+    merge_into(incoming, read_legacy_zo(zo_legacy), normalize=True)
 
-all_paths = set(norm_incoming.keys()) | set(local.keys())
-merged = {}
-for p in all_paths:
-    if p in norm_incoming and p in local:
-        s_in, t_in = norm_incoming[p]
-        s_loc, t_loc = local[p]
-        merged[p] = (max(s_in, s_loc), max(t_in, t_loc))
-    elif p in norm_incoming:
-        merged[p] = norm_incoming[p]
-    else:
-        merged[p] = local[p]
+    # Local: the pre-decrypt backup of this machine's database.
+    local = {}
+    merge_into(local, read_txt(zo_local_pre))
+    merge_into(local, read_legacy_zo(zo_legacy_pre))
 
-if merged:
-    write_zo(zo_db, merged)
-    new_from_local = len(merged) - len(incoming)
-    print(f"✓ Zoxide cache merged: {len(incoming)} from archive + {new_from_local} local unique = {len(merged)} total.")
+    merged = {}
+    for p in set(incoming) | set(local):
+        if p in incoming and p in local:
+            r_in, t_in = incoming[p]
+            r_loc, t_loc = local[p]
+            merged[p] = (max(r_in, r_loc), max(t_in, t_loc))
+        elif p in incoming:
+            merged[p] = incoming[p]
+        else:
+            merged[p] = local[p]
 
-if os.path.exists(zo_local_pre):
-    os.remove(zo_local_pre)
+    # Write while a legacy database is present too, so zoxide never has to
+    # migrate it again (and db.zo can be removed).
+    if merged or os.path.exists(zo_legacy):
+        write_txt(zo_db, merged)
+    if merged:
+        new_from_local = len(set(local) - set(incoming))
+        print(f"✓ Zoxide cache merged: {len(incoming)} from archive + {new_from_local} local unique = {len(merged)} total.")
+
+    for stale in (zo_local_pre, zo_legacy_pre, zo_legacy):
+        if os.path.exists(stale):
+            os.remove(stale)
+except Exception as e:
+    print(f"Error during zoxide merge: {e}")
 EOF
 fi
 
@@ -335,7 +401,7 @@ fi
 
 # A successful merge removes its own backup. A failed decrypt restores it.
 # A backup that is still here means its merge did not run. Keep the backup.
-for pre in "$HIST_LOCAL_PRE" "$ZO_LOCAL_PRE" "$CLIP_LOCAL_PRE"; do
+for pre in "$HIST_LOCAL_PRE" "$ZO_LOCAL_PRE" "$ZO_LEGACY_PRE" "$CLIP_LOCAL_PRE"; do
     if [ -f "$pre" ]; then
         echo "Warning: no merge ran for $pre; the pre-decrypt backup was preserved." >&2
     fi

@@ -2,7 +2,7 @@
 set -eo pipefail
 
 HIST_DB="$HOME/.config/nushell/history.sqlite3"
-ZO_DB="$HOME/.local/share/zoxide/db.zo"
+ZO_DB="$HOME/.local/share/zoxide/db.txt"
 CLIP_JSON="$HOME/.local/state/omarchy/clipboard-history.json"
 
 # 1. Flush pending SQLite WAL changes into history.sqlite3 before encryption
