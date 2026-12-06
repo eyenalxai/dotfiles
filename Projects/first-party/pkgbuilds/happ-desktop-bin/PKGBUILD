@@ -1,7 +1,7 @@
 # Maintainer: ariurn <admin@ariurn.com>
 
 pkgname=happ-desktop-bin
-pkgver=4.8.1
+pkgver=4.8.17
 pkgrel=1
 pkgdesc="Happ — user-friendly GUI client for xray-core with TUN/VPN and anti-censorship"
 arch=('x86_64' 'aarch64')
@@ -15,8 +15,8 @@ install="${pkgname}.install"
 options=('!strip')
 
 source_x86_64=("${pkgname}-${pkgver}-x86_64.pkg.tar.zst::https://github.com/Happ-proxy/happ-desktop/releases/download/${pkgver}/Happ.linux.x64.pkg.tar.zst")
-sha256sums_x86_64=('8a5ab878587890fbd40d61ebfd127aca13662dd8eb1690625109deea292e9c43')
-sha256sums_aarch64=('c50485cb3632fcf9f493f2f44a3e86878f1b47b3b1dd6f138172eff35708c9c6')
+sha256sums_x86_64=('368182f972e385f37627a16c1259be747d8bd23896eb37b88a564c537eb0fcf1')
+sha256sums_aarch64=('38f7c0a65e5ea7ee50c6b0e6783427d442360c7a7f3676a06623f77e52d1a613')
 
 source_aarch64=("${pkgname}-${pkgver}-aarch64.pkg.tar.zst::https://github.com/Happ-proxy/happ-desktop/releases/download/${pkgver}/Happ.linux.arm64.pkg.tar.zst")
 
