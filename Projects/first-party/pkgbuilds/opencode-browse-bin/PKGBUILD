@@ -1,7 +1,7 @@
 # Maintainer: ulezot
 
 pkgname=opencode-browse-bin
-pkgver=0.1.5
+pkgver=0.3.1
 pkgrel=1
 pkgdesc='MCP server and relay for the browse Chrome extension: agents drive your real browser'
 arch=('x86_64' 'aarch64')
@@ -21,8 +21,8 @@ source=('browse')
 source_x86_64=("browse-linux-x64-$pkgver.tgz::https://registry.npmjs.org/@opencode/browse-linux-x64/-/browse-linux-x64-$pkgver.tgz")
 source_aarch64=("browse-linux-arm64-$pkgver.tgz::https://registry.npmjs.org/@opencode/browse-linux-arm64/-/browse-linux-arm64-$pkgver.tgz")
 sha256sums=('ff8472444d7672df1d6b3e03172746b641785552b2a65743f49234ff1e30e421')
-sha256sums_x86_64=('8ba73f16322a42544cad3a97490bfd14957b97b108b58f43913e6ca088a3cdd7')
-sha256sums_aarch64=('0b550e8b6623994a947bc998704b4bc5e796e307323de5f947cd4abd7c7d7dab')
+sha256sums_x86_64=('b3f6957a7b3a8d3cb2e7c0629f9a34a965c79aa0d31ef4f98fcec7077c2d1925')
+sha256sums_aarch64=('f1dce55957f6a1856a768e261c0b32e133a29902e0281499468b646c1c6b9af5')
 
 check() {
   # The tarball is the machine's own build, so it runs here. This catches a
