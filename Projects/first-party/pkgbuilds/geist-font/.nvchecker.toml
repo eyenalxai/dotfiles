@@ -1,0 +1,12 @@
+# nvchecker configuration file.
+# Run from this directory: nvchecker -c .nvchecker.toml
+# Docs: https://nvchecker.readthedocs.io/
+#
+# The git source reads the tags with `git ls-remote`, so it needs no GitHub
+# API token. Upstream tags releases as v<version> and also publishes npm
+# canary tags such as npm-canary-v1.9.0-canary.1, which the prefix drops.
+
+[geist-font]
+source = "git"
+git = "https://github.com/vercel/geist-font.git"
+prefix = "v"
