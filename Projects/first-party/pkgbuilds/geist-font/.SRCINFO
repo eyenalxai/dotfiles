@@ -13,3 +13,6 @@ pkgname = ttf-geist
 
 pkgname = ttf-geist-mono
 	pkgdesc = Geist Mono, the monospaced font of the Geist family
+
+pkgname = ttf-geist-serif
+	pkgdesc = Geist Serif, the serif font of the Geist family

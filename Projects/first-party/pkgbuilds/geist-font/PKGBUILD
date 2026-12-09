@@ -1,7 +1,7 @@
 # Maintainer: ulezot
 
 pkgbase=geist-font
-pkgname=(ttf-geist ttf-geist-mono)
+pkgname=(ttf-geist ttf-geist-mono ttf-geist-serif)
 pkgver=1.9.2
 pkgrel=1
 pkgdesc='A new font family for Vercel, created by Vercel in collaboration with Basement Studio'
@@ -26,5 +26,13 @@ package_ttf-geist-mono() {
   cd "$pkgbase"
 
   install -Dm644 GeistMono/ttf/*.ttf -t "$pkgdir/usr/share/fonts/geist-mono"
+  install -Dm644 OFL.txt -t "$pkgdir/usr/share/licenses/$pkgname"
+}
+
+package_ttf-geist-serif() {
+  pkgdesc='Geist Serif, the serif font of the Geist family'
+  cd "$pkgbase"
+
+  install -Dm644 GeistSerif/ttf/*.ttf -t "$pkgdir/usr/share/fonts/geist-serif"
   install -Dm644 OFL.txt -t "$pkgdir/usr/share/licenses/$pkgname"
 }
