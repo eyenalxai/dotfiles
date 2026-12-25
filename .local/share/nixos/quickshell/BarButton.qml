@@ -1,0 +1,80 @@
+import QtQuick
+import QtQuick.Layouts
+
+Rectangle {
+    id: root
+
+    property string glyph: ""
+    property string label: ""
+    property color foreground: "#cdd6f4"
+    property bool active: false
+    property int maxLabelWidth: 160
+
+    signal activated()
+    signal secondaryActivated()
+    signal tertiaryActivated()
+    signal wheelScrolled(int delta)
+
+    readonly property bool hasLabel: root.label.length > 0
+    readonly property bool hovered: mouseArea.containsMouse
+
+    implicitHeight: 26
+    implicitWidth: Math.max(30, content.implicitWidth + 18)
+    radius: 6
+    color: root.active ? "#45475a" : (root.hovered ? "#313244" : "transparent")
+
+    Behavior on color {
+        ColorAnimation { duration: 120 }
+    }
+
+    RowLayout {
+        id: content
+        anchors.centerIn: parent
+        spacing: 6
+
+        Text {
+            id: glyphText
+            text: root.glyph
+            visible: root.glyph.length > 0
+            color: root.foreground
+            font.family: "JetBrainsMono Nerd Font"
+            font.pixelSize: 15
+            Layout.alignment: Qt.AlignVCenter
+        }
+
+        Text {
+            id: labelText
+            text: root.label
+            visible: root.hasLabel
+            color: root.foreground
+            font.family: "Inter"
+            font.pixelSize: 12
+            elide: Text.ElideRight
+            maximumLineCount: 1
+            Layout.maximumWidth: root.maxLabelWidth
+            Layout.alignment: Qt.AlignVCenter
+        }
+    }
+
+    MouseArea {
+        id: mouseArea
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+
+        onClicked: (event) => {
+            if (event.button === Qt.RightButton) {
+                root.secondaryActivated();
+            } else if (event.button === Qt.MiddleButton) {
+                root.tertiaryActivated();
+            } else {
+                root.activated();
+            }
+        }
+
+        onWheel: (wheel) => {
+            root.wheelScrolled(wheel.angleDelta.y);
+            wheel.accepted = true;
+        }
+    }
+}

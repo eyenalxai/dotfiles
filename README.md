@@ -1,0 +1,118 @@
+# liuchu NixOS and dotfiles
+
+Private yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tracks the complete NixOS/home-manager flake and the safe loose dotfiles needed to rebuild the machine.
+
+## Layout
+
+```text
+/home/gec/
+  .gitignore                          # allow-list for this yadm worktree
+  README.md
+  .config/git/config                  # Git identity and GPG commit signing
+  .config/yadm/config                 # yadm encryption recipient
+  .config/yadm/bootstrap              # post-clone checks and next steps
+  .config/opencode/opencode.json      # OpenCode provider config (no secret values)
+  .local/share/nixos/
+    flake.nix  flake.lock
+    configuration.nix  home.nix  happ-desktop.nix
+    hardware-configuration.nix
+    hyprland.lua
+    assets/  quickshell/  pkgs/
+```
+
+Runtime state and secrets stay ignored: `service.json`, VPN and Happ data, GPG private material, keyrings, 1Password and browser profiles, shell history, backups, and the generated `result` symlink.
+
+## Commit identity and signing
+
+`~/.config/git/config` is tracked in plaintext:
+
+```ini
+[user]
+  name = Sax Dhiut
+  email = mail@iyxeyl.me
+  signingkey = 73A009C53307698E2D92F8FD62D6F8BFF51C0DA9
+[commit]
+  gpgsign = true
+[init]
+  defaultBranch = main
+```
+
+The signing key fingerprint is public. The GPG secret key for `62D6F8BFF51C0DA9` and its passphrase are not in this repository. Restore the secret key separately on a fresh machine before signing or decrypting. When pinentry asks for the passphrase, saving it in the password manager lets later signs use the passwordless default keyring.
+
+Verify a commit signature with:
+
+```sh
+yadm log --show-signature -1
+```
+
+## Fresh-machine rebuild
+
+1. Install NixOS 26.11 x86_64 with the disk layout expected by `hardware-configuration.nix`: LUKS mapping `cryptroot`, Btrfs subvolumes `@`, `@home`, `@nix`, `@var`, `@snapshots`, and a vfat `/boot` ESP. Create user `gec` with `wheel` and set its password separately; password hashes are not stored in this flake.
+2. On different hardware or recreated filesystems, regenerate `hardware-configuration.nix` (LUKS and ESP UUIDs change when those are recreated). Keep the `cryptroot` mapping and subvolume names. `nixos-generate-config` can produce the hardware module; merge it into `/home/gec/.local/share/nixos/hardware-configuration.nix`.
+3. Sign in to the 1Password desktop app and unlock it. Under developer settings confirm the SSH agent is enabled; the default agent exposes the active SSH keys from Personal/Private/Employee vaults. `SSH Dotfiles` is registered as a write-enabled deploy key on the repository. The tracked NixOS configuration exports `SSH_AUTH_SOCK=/home/gec/.1password/agent.sock` and autostarts 1Password in the graphical session.
+4. Obtain the repository over SSH. On a fresh system without yadm or git, use a temporary shell:
+
+   ```sh
+   nix shell nixpkgs#yadm nixpkgs#git nixpkgs#openssh nixpkgs#gnupg
+   # inside that temporary shell:
+   yadm clone --no-bootstrap git@github.com:eyenalxai/dotfiles.git
+   yadm status -uall
+   yadm bootstrap
+   ```
+
+   `yadm clone` leaves existing differing files untouched and prints a note. Review `yadm diff` and reconcile only the paths you intend to replace. Prefer `--no-bootstrap` on first clone, inspect the checked-out script, then run `yadm bootstrap` (or use `yadm clone --bootstrap` for a trusted clone).
+5. Verify the GPG secret key is present (`gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9`); restore it from its separate backup if needed.
+6. Validate and switch:
+
+   ```sh
+   nixos-rebuild build --no-link --flake /home/gec/.local/share/nixos#liuchu
+   sudo nixos-rebuild switch --flake /home/gec/.local/share/nixos#liuchu
+   ```
+
+   Use the absolute flake path. `result` is intentionally not tracked; keep build links outside the flake directory or pass `--no-link`. Nix treats `/home/gec/.local/share/nixos` as a path flake because yadm has no `.git` in `$HOME`, so keep the flake directory free of untracked secrets and scratch files.
+7. Reboot when convenient so greetd, UWSM, LUKS, and systemd-boot state are fresh.
+
+## Encryption when needed
+
+No file is encrypted today. `.config/yadm/config` sets `yadm.gpg-recipient = 62D6F8BFF51C0DA9`; leave `.config/yadm/encrypt` absent until a file needs protection.
+
+For a future secret in `$HOME`:
+
+1. Keep the plaintext file out of Git. Add its pattern to `~/.config/yadm/encrypt` (patterns are relative to `/home/gec`; yadm 3.5.0 supports globs and `!` exclusions).
+2. Allow `.config/yadm/encrypt` and `.local/share/yadm/archive` in `.gitignore` so yadm can stage them. Do not unignore `.local/share/yadm/repo.git` or any runtime directory.
+3. Run `yadm encrypt`, then add and commit only the encrypt list and archive. The archive is `~/.local/share/yadm/archive`; plaintext originals remain on disk and are excluded in the repo-local `info/exclude`. yadm 3.5.0 skips files that are already tracked, so never commit plaintext first.
+4. On a fresh machine, restore the GPG secret key and passphrase, clone, then run `yadm decrypt`. `yadm decrypt -l` lists archive members without extracting.
+
+If NixOS activation itself ever needs a secret, use sops-nix with a key available to root at activation; do not put plaintext secrets in the flake or Nix store.
+
+## Post-clone verification
+
+```sh
+# System and services
+nixos-version
+systemctl --user is-active quickshell.service hypridle.service hyprpaper.service gpg-agent.service
+
+# Tools and environment
+git --version
+yadm status
+echo "$SSH_AUTH_SOCK"
+SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh-add -l
+SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh -T git@github.com   # exits 1 on success
+
+# Repository auth (read-only; git is on PATH after the switch)
+git ls-remote git@github.com:eyenalxai/dotfiles.git HEAD
+
+# Signed history
+yadm log --show-signature -1
+
+# 1Password browser allowance and Helium integration
+cat /etc/1password/custom_allowed_browsers    # should contain helium
+test -f "$HOME/.config/google-chrome/NativeMessagingHosts/com.1password.1password.json" && echo manifest-present
+pgrep -af 1Password-BrowserSupport
+
+# Keyring and GPG
+ls -l "$HOME/.local/share/keyrings/Default_keyring.keyring"
+gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9
+```
+
+1Password still needs manual GUI setup on a fresh machine: sign in and unlock, enable **Settings → Browser → Connect with 1Password in the browser**, install the 1Password extension in Helium from the Chrome Web Store, and enable **Integrate this extension with the 1Password desktop app** in the extension settings. `programs._1password-gui.customAllowedBrowsers = [ "helium" ]` writes `/etc/1password/custom_allowed_browsers`; 1Password creates native messaging manifests at runtime (Helium falls back to the Chrome manifest path). Helium is not an officially tested 1Password browser, so treat that integration as working but best-effort.

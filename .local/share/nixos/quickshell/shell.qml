@@ -1,0 +1,359 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Bluetooth
+import Quickshell.Io
+
+ShellRoot {
+    Variants {
+        model: Quickshell.screens
+
+        PanelWindow {
+            id: panel
+
+            property var modelData
+            property string wifiState: "unknown"
+            property string wifiSsid: ""
+            property int volumePercent: 0
+            property bool volumeMuted: false
+            property bool volumeAvailable: false
+
+            readonly property color cBase: "#1e1e2e"
+            readonly property color cMantle: "#181825"
+            readonly property color cSurface0: "#313244"
+            readonly property color cSurface1: "#45475a"
+            readonly property color cText: "#cdd6f4"
+            readonly property color cSubtext: "#a6adc8"
+            readonly property color cOverlay: "#6c7086"
+            readonly property color cBlue: "#89b4fa"
+            readonly property color cGreen: "#a6e3a1"
+            readonly property color cRed: "#f38ba8"
+            readonly property color cPeach: "#fab387"
+            readonly property color cMauve: "#cba6f7"
+
+            readonly property bool wifiConnected: wifiState === "connected"
+            readonly property string wifiLabel: {
+                if (panel.wifiConnected) {
+                    return panel.wifiSsid.length > 0 ? panel.wifiSsid : "connected";
+                }
+                if (panel.wifiState === "connecting" || panel.wifiState === "scanning") {
+                    return panel.wifiState;
+                }
+                return "off";
+            }
+
+            readonly property var btAdapter: Bluetooth.defaultAdapter
+            readonly property bool btAvailable: btAdapter !== null && btAdapter !== undefined
+            readonly property bool btEnabled: btAvailable ? btAdapter.enabled : false
+            readonly property int btConnected: {
+                const devices = Bluetooth.devices ? Bluetooth.devices.values : [];
+                let count = 0;
+                for (let i = 0; i < devices.length; ++i) {
+                    if (devices[i].connected) {
+                        count += 1;
+                    }
+                }
+                return count;
+            }
+            readonly property string btLabel: {
+                if (!panel.btAvailable) {
+                    return "n/a";
+                }
+                if (!panel.btEnabled) {
+                    return "off";
+                }
+                return panel.btConnected > 0 ? String(panel.btConnected) : "";
+            }
+            readonly property color btColor: {
+                if (!panel.btAvailable) {
+                    return panel.cOverlay;
+                }
+                if (panel.btAdapter.state === BluetoothAdapterState.Blocked) {
+                    return panel.cRed;
+                }
+                if (!panel.btEnabled) {
+                    return panel.cOverlay;
+                }
+                return panel.btConnected > 0 ? panel.cBlue : panel.cText;
+            }
+
+            readonly property int focusedWorkspaceId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
+            readonly property string activeTitle: Hyprland.activeToplevel && Hyprland.activeToplevel.title ? Hyprland.activeToplevel.title : "Desktop"
+
+            screen: modelData
+            anchors {
+                top: true
+                left: true
+                right: true
+            }
+            implicitHeight: 34
+            exclusiveZone: 34
+            color: panel.cBase
+            aboveWindows: true
+            focusable: false
+
+            Rectangle {
+                anchors.bottom: parent.bottom
+                width: parent.width
+                height: 1
+                color: panel.cSurface0
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                spacing: 6
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 4
+
+                    BarButton {
+                        glyph: "\uf0c9"
+                        foreground: panel.cText
+                        onActivated: Quickshell.execDetached(["uwsm", "app", "--", "fuzzel"])
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 1
+                        Layout.preferredHeight: 18
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        color: panel.cSurface0
+                    }
+
+                    Row {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
+
+                        Repeater {
+                            model: 5
+
+                            Rectangle {
+                                id: wsButton
+                                required property int index
+
+                                readonly property bool focused: panel.focusedWorkspaceId === (wsButton.index + 1)
+                                readonly property bool hovered: wsArea.containsMouse
+
+                                width: 26
+                                height: 26
+                                radius: 6
+                                color: wsButton.focused ? panel.cBlue : (wsButton.hovered ? panel.cSurface0 : "transparent")
+
+                                Behavior on color {
+                                    ColorAnimation { duration: 120 }
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: wsButton.index + 1
+                                    color: wsButton.focused ? panel.cBase : panel.cText
+                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.pixelSize: 12
+                                    font.bold: wsButton.focused
+                                }
+
+                                MouseArea {
+                                    id: wsArea
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    onClicked: Hyprland.dispatch('hl.dsp.focus({ workspace = "' + (wsButton.index + 1) + '" })')
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 1
+                        Layout.preferredHeight: 18
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        color: panel.cSurface0
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.leftMargin: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        text: panel.activeTitle
+                        color: panel.cSubtext
+                        font.family: "Inter"
+                        font.pixelSize: 12
+                        elide: Text.ElideRight
+                        maximumLineCount: 1
+                    }
+                }
+
+                RowLayout {
+                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                    spacing: 4
+
+                    BarButton {
+                        glyph: "\uf1eb"
+                        label: panel.wifiLabel
+                        maxLabelWidth: 130
+                        foreground: panel.wifiConnected ? panel.cBlue : panel.cOverlay
+                    }
+
+                    BarButton {
+                        glyph: "\uf293"
+                        label: panel.btLabel
+                        foreground: panel.btColor
+                        onActivated: Quickshell.execDetached(["adw-bluetooth"])
+                        onSecondaryActivated: {
+                            const adapter = Bluetooth.defaultAdapter;
+                            if (adapter) {
+                                adapter.enabled = !adapter.enabled;
+                            }
+                        }
+                    }
+
+                    BarButton {
+                        glyph: panel.volumeMuted ? "\uf026" : (panel.volumePercent < 50 ? "\uf027" : "\uf028")
+                        label: panel.volumeAvailable ? (panel.volumeMuted ? "muted" : panel.volumePercent + "%") : "--"
+                        foreground: panel.volumeMuted ? panel.cRed : panel.cText
+                        onActivated: Quickshell.execDetached(["pwvucontrol"])
+                        onSecondaryActivated: {
+                            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+                            volumeRefreshDelay.restart();
+                        }
+                        onTertiaryActivated: {
+                            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+                            volumeRefreshDelay.restart();
+                        }
+                        onWheelScrolled: (delta) => {
+                            if (!panel.volumeAvailable) {
+                                return;
+                            }
+                            Quickshell.execDetached([
+                                "wpctl",
+                                "set-volume",
+                                "-l",
+                                "1.0",
+                                "@DEFAULT_AUDIO_SINK@",
+                                delta > 0 ? "5%+" : "5%-"
+                            ]);
+                            volumeRefreshDelay.restart();
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 1
+                        Layout.preferredHeight: 18
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        color: panel.cSurface0
+                    }
+
+                    SystemClock {
+                        id: clock
+                        precision: SystemClock.Minutes
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: Qt.formatDateTime(clock.date, "HH:mm")
+                        color: panel.cText
+                        font.family: "JetBrainsMono Nerd Font"
+                        font.pixelSize: 13
+                        font.bold: true
+                    }
+
+                    Text {
+                        Layout.alignment: Qt.AlignVCenter
+                        text: Qt.formatDateTime(clock.date, "ddd dd MMM")
+                        color: panel.cSubtext
+                        font.family: "Inter"
+                        font.pixelSize: 11
+                    }
+
+                    BarButton {
+                        glyph: "\uf011"
+                        foreground: panel.cPeach
+                        onActivated: Quickshell.execDetached(["liuchu-power-menu"])
+                    }
+                }
+            }
+
+            Process {
+                id: wifiProcess
+                command: ["iwctl", "station", "wlan0", "show"]
+
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        const clean = text
+                            .replace(/\u001b\[[0-9;]*[A-Za-z]/g, "")
+                            .replace(/\r/g, "");
+                        const stateMatch = clean.match(/^\s*State\s+(\S+)/m);
+                        const ssidMatch = clean.match(/^\s*Connected network\s+(.+?)\s*$/m);
+                        panel.wifiState = stateMatch ? stateMatch[1] : "unavailable";
+                        panel.wifiSsid = ssidMatch ? ssidMatch[1] : "";
+                    }
+                }
+            }
+
+            Timer {
+                id: wifiTimer
+                interval: 5000
+                running: true
+                repeat: true
+                triggeredOnStart: true
+                onTriggered: {
+                    if (!wifiProcess.running) {
+                        wifiProcess.running = true;
+                    }
+                }
+            }
+
+            Process {
+                id: volumeProcess
+                command: ["wpctl", "get-volume", "@DEFAULT_AUDIO_SINK@"]
+
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        const volumeMatch = text.match(/Volume:\s*([0-9.]+)/);
+                        if (volumeMatch) {
+                            panel.volumeAvailable = true;
+                            panel.volumePercent = Math.round(parseFloat(volumeMatch[1]) * 100);
+                            panel.volumeMuted = text.indexOf("[MUTED]") !== -1;
+                        } else {
+                            panel.volumeAvailable = false;
+                            panel.volumePercent = 0;
+                            panel.volumeMuted = false;
+                        }
+                    }
+                }
+            }
+
+            Timer {
+                id: volumeTimer
+                interval: 2000
+                running: true
+                repeat: true
+                triggeredOnStart: true
+                onTriggered: {
+                    if (!volumeProcess.running) {
+                        volumeProcess.running = true;
+                    }
+                }
+            }
+
+            Timer {
+                id: volumeRefreshDelay
+                interval: 150
+                repeat: false
+                onTriggered: volumeTimer.restart()
+            }
+        }
+    }
+}

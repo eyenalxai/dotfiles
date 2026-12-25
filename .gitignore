@@ -1,0 +1,27 @@
+# Allow-list: ignore everything under $HOME except the repository files below.
+
+/*
+!/.gitignore
+!/README.md
+
+!/.config/
+/.config/*
+!/.config/git/
+/.config/git/*
+!/.config/git/config
+!/.config/yadm/
+/.config/yadm/*
+!/.config/yadm/config
+!/.config/yadm/bootstrap
+!/.config/opencode/
+/.config/opencode/*
+!/.config/opencode/opencode.json
+
+!/.local/
+/.local/*
+!/.local/share/
+/.local/share/*
+!/.local/share/nixos/
+!/.local/share/nixos/**
+/.local/share/nixos/result
+/.local/share/nixos/result-*

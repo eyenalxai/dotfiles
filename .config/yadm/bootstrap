@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+set -u
+
+repo_dir="$HOME/.local/share/nixos"
+flake="$repo_dir#liuchu"
+
+echo "liuchu dotfiles bootstrap"
+echo
+
+if [[ ! -f "$repo_dir/flake.nix" ]]; then
+  echo "error: flake not found at $repo_dir" >&2
+  exit 1
+fi
+
+git_name="$(git config --get user.name 2>/dev/null || true)"
+git_email="$(git config --get user.email 2>/dev/null || true)"
+git_signingkey="$(git config --get user.signingkey 2>/dev/null || true)"
+git_gpgsign="$(git config --get commit.gpgsign 2>/dev/null || true)"
+
+echo "Git identity:  ${git_name:-<unset>} <${git_email:-<unset>}>"
+echo "Signing key:   ${git_signingkey:-<unset>}"
+echo "Commit signing: ${git_gpgsign:-<unset>}"
+echo
+
+if command -v gpg >/dev/null 2>&1; then
+  if gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9 >/dev/null 2>&1; then
+    echo "GPG secret key 62D6F8BFF51C0DA9: present"
+  else
+    echo "GPG secret key 62D6F8BFF51C0DA9: missing (restore it separately before signing or decrypting)"
+  fi
+else
+  echo "GPG: not on PATH"
+fi
+
+if [[ -S "${SSH_AUTH_SOCK:-/home/gec/.1password/agent.sock}" ]]; then
+  echo "SSH agent socket: present (${SSH_AUTH_SOCK:-/home/gec/.1password/agent.sock})"
+else
+  echo "SSH agent socket: missing (sign in to 1Password and enable the SSH agent)"
+fi
+
+echo
+echo "Next steps:"
+echo "  1. Review README.md and regenerate hardware-configuration.nix if this is different hardware."
+echo "  2. Validate: nixos-rebuild build --no-link --flake $flake"
+echo "  3. Switch:   sudo nixos-rebuild switch --flake $flake"
