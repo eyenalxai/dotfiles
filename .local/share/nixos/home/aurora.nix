@@ -21,7 +21,7 @@ let
       xkb_keycodes { include "evdev+aliases(qwerty)" };
       xkb_types { include "complete" };
       xkb_compat { include "complete" };
-      xkb_symbols { include "pc+us+inet(evdev)+aurora(mac_remap)" };
+      xkb_symbols { include "pc+us+ru:2+inet(evdev)+group(caps_toggle)+aurora(mac_remap)" };
       xkb_geometry { include "pc(pc105)" };
     };
   '';
