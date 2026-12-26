@@ -74,6 +74,10 @@ in
           });
           default = null;
         };
+        brightnessDevice = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+        };
       };
     };
   };
@@ -90,6 +94,17 @@ in
   xdg.configFile."hypr/hyprland.lua".source = ../hyprland.lua;
   xdg.configFile."hypr/workspaces.lua".source = ../workspaces.lua;
   xdg.configFile."hypr/host.lua".text = "return " + lib.generators.toLua { } config.desktop.hyprland.host + "\n";
+
+  services.swayosd = {
+    enable = true;
+    stylePath = ./swayosd.css;
+  };
+
+  xdg.configFile."swayosd/config.toml".text = ''
+    [server]
+    max_volume = 100
+    show_percentage = true
+  '';
 
   services.hyprpaper = {
     enable = true;

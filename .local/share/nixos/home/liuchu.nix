@@ -11,6 +11,7 @@
     monitorScale = "auto";
     touchpadNaturalScroll = false;
     touchpadScrollFactor = 1.0;
+    brightnessDevice = null;
     keyboardKeymap = null;
   };
 }

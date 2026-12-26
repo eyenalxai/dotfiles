@@ -47,7 +47,8 @@ in
   desktop.hyprland.host = {
     monitorScale = 1.6;
     touchpadNaturalScroll = true;
-    touchpadScrollFactor = 0.5;
+    touchpadScrollFactor = 0.35;
+    brightnessDevice = "apple-panel-bl";
     keyboardKeymap = {
       device = "apple-spi-keyboard";
       file = keymap;
