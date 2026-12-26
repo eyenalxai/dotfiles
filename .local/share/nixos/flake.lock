@@ -42,6 +42,23 @@
         "type": "github"
       }
     },
+    "iyakki-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798106920,
+        "narHash": "sha256-M3ihsAOqsgN+zOJRRDrldky1DXqS6zJWVkro1xhM5Gw=",
+        "owner": "eyenalxai",
+        "repo": "iyakki",
+        "rev": "2303cc0107ec7da234efa6c9f30fe327581ccd0e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "eyenalxai",
+        "ref": "v0.1.0",
+        "repo": "iyakki",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1797992934,
@@ -62,6 +79,7 @@
       "inputs": {
         "blood-nix": "blood-nix",
         "home-manager": "home-manager",
+        "iyakki-src": "iyakki-src",
         "nixpkgs": "nixpkgs"
       }
     }

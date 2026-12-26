@@ -13,6 +13,11 @@
       url = "github:grisetio/blood-nix/40f6e6e652f96ac43daf1692b8e2359e31df7a5c";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    iyakki-src = {
+      url = "github:eyenalxai/iyakki/v0.1.0";
+      flake = false;
+    };
   };
 
   outputs =
@@ -34,6 +39,9 @@
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "backup";
+            home-manager.extraSpecialArgs = {
+              iyakkiSrc = self.inputs.iyakki-src;
+            };
             home-manager.users.gec = import ./home.nix;
           }
         ];

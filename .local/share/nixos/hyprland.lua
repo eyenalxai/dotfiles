@@ -1,10 +1,13 @@
 -- Hyprland 0.57.2 Lua configuration for liuchu.
 
+package.path = package.path .. ";" .. (os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")) .. "/hypr/?.lua"
+
 local terminal = "uwsm app -- ghostty"
 local launcher = "uwsm app -- fuzzel"
 local lockCommand = "hyprlock"
 local powerMenu = "liuchu-power-menu"
 local screenshot = "liuchu-screenshot"
+local workspaces = require("workspaces")
 
 -------------------
 ---- AUTOSTART ----
@@ -177,8 +180,8 @@ hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
 
 for i = 1, 10 do
     local key = i % 10
-    hl.bind(mainMod .. " + " .. key,         hl.dsp.focus({ workspace = i }))
-    hl.bind(mainMod .. " + SHIFT + " .. key, hl.dsp.window.move({ workspace = i }))
+    hl.bind(mainMod .. " + " .. key,         workspaces.focus(i))
+    hl.bind(mainMod .. " + SHIFT + " .. key, workspaces.move_window(i))
 end
 
 hl.bind(mainMod .. " + left",  hl.dsp.focus({ direction = "left" }))
@@ -199,6 +202,8 @@ hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0, y = 20, rela
 hl.bind(mainMod .. " + V", hl.dsp.layout("togglesplit"))
 
 hl.bind("Print", hl.dsp.exec_cmd(screenshot))
+hl.bind("End", hl.dsp.global("anomaly.hex:dictation"))
+hl.bind("F10", hl.dsp.global("anomaly.hex:paste-last"))
 hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd(lockCommand))
 hl.bind(mainMod .. " + ALT + P", hl.dsp.exec_cmd(powerMenu))
 

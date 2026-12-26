@@ -24,6 +24,31 @@ ShellRoot {
             property bool volumeMuted: false
             property bool volumeAvailable: false
 
+            readonly property int workspaceSlots: 10
+            property var workspaceBlocks: ({})
+            readonly property var panelMonitor: Hyprland.monitorFor(panel.modelData)
+            readonly property string panelMonitorName: panel.panelMonitor ? panel.panelMonitor.name : ""
+            readonly property int activeWorkspaceId: panel.panelMonitor && panel.panelMonitor.activeWorkspace ? panel.panelMonitor.activeWorkspace.id : -1
+            readonly property int panelBlock: {
+                var block = panel.workspaceBlocks[panel.panelMonitorName];
+                if (block !== undefined) {
+                    return block;
+                }
+                return panel.activeWorkspaceId > 0 ? Math.floor((panel.activeWorkspaceId - 1) / panel.workspaceSlots) : 0;
+            }
+
+            function readWorkspaceBlocks(text) {
+                var next = {};
+                var lines = String(text || "").split("\n");
+                for (var i = 0; i < lines.length; ++i) {
+                    var fields = lines[i].split("\t");
+                    if (fields.length >= 3 && fields[1] !== "") {
+                        next[fields[1]] = parseInt(fields[0], 10);
+                    }
+                }
+                panel.workspaceBlocks = next;
+            }
+
             readonly property color cBase: "#1e1e2e"
             readonly property color cMantle: "#181825"
             readonly property color cSurface0: "#313244"
@@ -136,13 +161,15 @@ ShellRoot {
                         spacing: 2
 
                         Repeater {
-                            model: 5
+                            model: panel.workspaceSlots
 
                             Rectangle {
                                 id: wsButton
                                 required property int index
 
-                                readonly property bool focused: panel.focusedWorkspaceId === (wsButton.index + 1)
+                                readonly property int slot: wsButton.index + 1
+                                readonly property int wsId: panel.panelBlock * panel.workspaceSlots + wsButton.slot
+                                readonly property bool focused: panel.activeWorkspaceId === wsButton.wsId
                                 readonly property bool hovered: wsArea.containsMouse
 
                                 width: 26
@@ -156,7 +183,7 @@ ShellRoot {
 
                                 Text {
                                     anchors.centerIn: parent
-                                    text: wsButton.index + 1
+                                    text: wsButton.slot === 10 ? "0" : String(wsButton.slot)
                                     color: wsButton.focused ? panel.cBase : panel.cText
                                     font.family: "JetBrainsMono Nerd Font"
                                     font.pixelSize: 12
@@ -167,7 +194,12 @@ ShellRoot {
                                     id: wsArea
                                     anchors.fill: parent
                                     hoverEnabled: true
-                                    onClicked: Hyprland.dispatch('hl.dsp.focus({ workspace = "' + (wsButton.index + 1) + '" })')
+                                    onClicked: {
+                                        if (panel.panelMonitorName.length > 0) {
+                                            Hyprland.dispatch('hl.dsp.focus({ monitor = "' + panel.panelMonitorName + '" })');
+                                        }
+                                        Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsButton.wsId + '" })');
+                                    }
                                 }
                             }
                         }
@@ -442,6 +474,26 @@ ShellRoot {
                 interval: 150
                 repeat: false
                 onTriggered: volumeTimer.restart()
+            }
+
+            FileView {
+                path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/liuchu/monitors/workspaces"
+                watchChanges: true
+                printErrors: false
+                onFileChanged: reload()
+                onLoaded: panel.readWorkspaceBlocks(text())
+                onLoadFailed: panel.readWorkspaceBlocks("")
+            }
+
+            Connections {
+                target: Hyprland
+                function onRawEvent(event) {
+                    var name = event ? String(event.name) : "";
+                    if (name === "configreloaded" || name === "workspacev2" || name === "moveworkspacev2" || name === "changeworkspaceid" || name === "monitoradded" || name === "monitorremoved") {
+                        Hyprland.refreshMonitors();
+                        Hyprland.refreshWorkspaces();
+                    }
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 # liuchu NixOS and dotfiles
 
-Private yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tracks the complete NixOS/home-manager flake and the safe loose dotfiles needed to rebuild the machine.
+Public yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tracks the complete NixOS/home-manager flake, non-paid agent skills, and the safe loose dotfiles needed to rebuild the machine.
 
 ## Layout
 
@@ -8,6 +8,7 @@ Private yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tr
 /home/gec/
   .gitignore                          # allow-list for this yadm worktree
   README.md
+  .agents/                            # non-paid agent skills and skill lock metadata
   .config/git/config                  # Git identity and GPG commit signing
   .config/yadm/config                 # yadm encryption recipient
   .config/yadm/bootstrap              # post-clone checks and next steps
@@ -16,11 +17,16 @@ Private yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tr
     flake.nix  flake.lock
     configuration.nix  home.nix  happ-desktop.nix
     hardware-configuration.nix
-    hyprland.lua
+    hyprland.lua  workspaces.lua
     assets/  quickshell/  pkgs/
+    pkgs/hex/                         # prebuilt Hex 3.9.1 wrapper and systemd service
+    pkgs/iyakki/                      # iyakki built from Blood source
+    pkgs/procheiro/                   # procheiro built from Blood source
 ```
 
-Runtime state and secrets stay ignored: `service.json`, VPN and Happ data, GPG private material, keyrings, 1Password and browser profiles, shell history, backups, and the generated `result` symlink.
+Runtime state and secrets stay ignored: `service.json`, Nix access tokens, GitHub CLI auth, VPN and Happ data, GPG private material, keyrings, 1Password and browser profiles, shell history, backups, and the generated `result` symlink.
+
+The flake input `iyakki-src` points to the private `eyenalxai/iyakki` repository (tag `v0.1.0`). Building on a fresh machine requires GitHub credentials for that input, such as a `github.com=...` entry in `access-tokens` in the user and root Nix configuration (mode 0600, never tracked here), or a prefetched source path. `iyakki` and `procheiro` are built from source with Blood `0.0.19`, which the flake keeps installed alongside Blood `0.0.23` (`blood` is 0.0.23; `blood-0.0.19` and `blood-dev-0.0.19` are 0.0.19).
 
 ## Commit identity and signing
 
@@ -90,11 +96,17 @@ If NixOS activation itself ever needs a secret, use sops-nix with a key availabl
 ```sh
 # System and services
 nixos-version
-systemctl --user is-active quickshell.service hypridle.service hyprpaper.service gpg-agent.service
+systemctl --user is-active quickshell.service hypridle.service hyprpaper.service gpg-agent.service hex.service procheiro.service
 
 # Tools and environment
 git --version
 yadm status
+blood --version            # 0.0.23
+blood-0.0.19 --version    # 0.0.19
+hex --version             # 3.9.1
+procheiro --version       # 0.2.0
+procheiro doctor
+gh --version              # authenticate separately; no token is tracked
 echo "$SSH_AUTH_SOCK"
 SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh-add -l
 SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh -T git@github.com   # exits 1 on success

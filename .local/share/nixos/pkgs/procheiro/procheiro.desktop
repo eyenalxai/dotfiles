@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Procheiro
+GenericName=Clipboard History
+Comment=Clipboard history picker for Hyprland on Wayland
+Exec=procheiro
+TryExec=procheiro
+Icon=edit-paste
+Terminal=false
+Categories=Utility;
+Keywords=clipboard;history;paste;picker;
