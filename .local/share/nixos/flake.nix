@@ -36,7 +36,12 @@
       aurora,
       blood-nix,
       ...
-    }@inputs:
+    }:
+    let
+      localPackagesOverlay = import ./pkgs/overlay.nix {
+        iyakkiSrc = self.inputs.iyakki-src;
+      };
+    in
     {
       nixosConfigurations.liuchu = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
@@ -47,13 +52,13 @@
           ./hosts/liuchu/configuration.nix
           home-manager.nixosModules.home-manager
           {
-            nixpkgs.overlays = [ blood-nix.overlays.default ];
+            nixpkgs.overlays = [
+              blood-nix.overlays.default
+              localPackagesOverlay
+            ];
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "backup";
-            home-manager.extraSpecialArgs = {
-              iyakkiSrc = self.inputs.iyakki-src;
-            };
             home-manager.users.gec = import ./home/liuchu.nix;
           }
         ];
@@ -71,22 +76,19 @@
               aurora.inputs.apple-silicon.overlays.default
               aurora.overlays.default
               blood-nix.overlays.default
+              localPackagesOverlay
             ];
             nix.registry.nixpkgs.flake = aurora.inputs.nixpkgs.lib.mkDefault aurora.inputs.nixpkgs;
           }
           ./modules/common.nix
           ./modules/desktop.nix
           ./modules/apps.nix
-          ./hosts/aurora/machine.nix
-          ./hosts/aurora/owner.nix
+          ./hosts/aurora/configuration.nix
           home-manager-unstable.nixosModules.home-manager
           {
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "backup";
-            home-manager.extraSpecialArgs = {
-              iyakkiSrc = self.inputs.iyakki-src;
-            };
             home-manager.users.gec = import ./home/aurora.nix;
           }
         ];

@@ -1,9 +1,5 @@
 { config, lib, pkgs, ... }:
 
-let
-  opencode = pkgs.callPackage ../pkgs/opencode { };
-  opencode-desktop = pkgs.callPackage ../pkgs/opencode-desktop { inherit opencode; };
-in
 {
   imports = [ ./happ-desktop.nix ];
 
@@ -30,9 +26,7 @@ in
 
   programs.amnezia-vpn = {
     enable = true;
-    # Local copy of the nixpkgs recipe with the AGW public keys stripped of
-    # their trailing newline; the nixpkgs build times out on API requests (1103).
-    package = pkgs.callPackage ../pkgs/amnezia-vpn { };
+    package = pkgs.localPackages.amnezia-vpn;
   };
 
   programs.happ.enable = true;
@@ -41,7 +35,7 @@ in
   # OpenCode Desktop need the FHS loader from nix-ld.
   programs.nix-ld = {
     enable = true;
-    libraries = opencode-desktop.passthru.nixLdLibraries;
+    libraries = pkgs.localPackages.opencode-desktop.passthru.nixLdLibraries;
   };
 
   # 1Password runs in the graphical session and owns the SSH agent socket.

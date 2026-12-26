@@ -9,8 +9,8 @@ in
 
     package = lib.mkOption {
       type = lib.types.package;
-      default = pkgs.callPackage ../pkgs/happ-desktop { };
-      defaultText = lib.literalExpression "pkgs.callPackage ../pkgs/happ-desktop { }";
+      default = pkgs.localPackages.happ-desktop;
+      defaultText = lib.literalExpression "pkgs.localPackages.happ-desktop";
       description = "The locally packaged Happ desktop client.";
     };
   };
