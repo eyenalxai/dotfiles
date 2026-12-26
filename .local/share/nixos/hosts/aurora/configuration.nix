@@ -24,6 +24,8 @@
   aurora.fexMesa.enable = false;
   aurora.btsync.enable = false;
   aurora.wifiFirmware.followMacOS = false;
+  aurora.wifisync.enable = false;
+  environment.etc."NetworkManager/conf.d/80-aurora-neo-mt7932.conf".enable = false;
 
   users.users."gec" = {
     isNormalUser = true;
