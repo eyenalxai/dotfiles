@@ -191,15 +191,16 @@ EOF
      - Confirm /var/lib/iwd/Home Network.psk exists as 0600 root:root and matches the current Wi-Fi credentials (compare in-process; never print PSKs).
      - Pre-copy the required aarch64 closure from liuchu (fetch missing paths from cache.nixos.org on liuchu, then nix copy --to ssh-ng://gec@192.168.1.134 <paths>), and verify the new generation builds on aurora: nixos-rebuild build --no-link --offline --flake /home/gec/.local/share/nixos#aurora.
      - Keep the old NetworkManager keyfile under /etc/NetworkManager/system-connections/ until verification passes.
-     - Record the generation and new target, then arm the root rollback timer with the tracked helper before switching:
+     - Record the generation and new target, install the tracked helper as root-owned, then arm the root rollback timer before switching:
          prev_gen=$(basename "$(readlink /nix/var/nix/profiles/system)" | sed -e 's/^system-//' -e 's/-link$//')
          new_target=$(nix eval --offline --raw /home/gec/.local/share/nixos#nixosConfigurations.aurora.config.system.build.toplevel.outPath)
-         sudo systemd-run --unit=aurora-net-rollback --on-active=180s --timer-property=AccuracySec=1s /home/gec/.local/share/nixos/scripts/aurora-network-rollback.sh "$new_target" "$prev_gen"
-       scripts/aurora-network-rollback.sh switches the profile back to the recorded previous generation and runs its switch-to-configuration switch/boot (restoring NetworkManager/wpa_supplicant) if the profile still points at $new_target after 180s and the timer was not cancelled.
+         sudo install -m 0700 -o root -g root /home/gec/.local/share/nixos/scripts/aurora-network-rollback.sh /run/aurora-network-rollback.sh
+         sudo systemd-run --unit=aurora-net-rollback --on-active=180s --timer-property=AccuracySec=1s /run/aurora-network-rollback.sh "$new_target" "$prev_gen"
+       /run/aurora-network-rollback.sh switches the profile back to the recorded previous generation and runs its switch-to-configuration switch/boot (restoring NetworkManager/wpa_supplicant) if the profile still points at $new_target after 180s and the timer was not cancelled. Allow the switch to finish within that window; re-arm with a longer --on-active if a slow build/activation is expected.
      - Switch, reconnect over SSH, and verify iwd is connected to Home Network, systemd-networkd and systemd-resolved are active, DNS/internet/git work, and NetworkManager/wpa_supplicant are absent or inactive.
-     - Cancel the rollback timer and remove the old NetworkManager keyfile only after verification:
+     - Cancel the rollback timer, remove the helper, and remove the old NetworkManager keyfile only after verification:
          sudo systemctl stop aurora-net-rollback.timer aurora-net-rollback.service
-         sudo rm -f /etc/NetworkManager/system-connections/aurora-macos-*.nmconnection
+         sudo rm -f /run/aurora-network-rollback.sh /etc/NetworkManager/system-connections/aurora-macos-*.nmconnection
 EOF
     ;;
 esac
