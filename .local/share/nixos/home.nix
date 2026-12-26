@@ -9,6 +9,10 @@ let
   hex = pkgs.callPackage ./pkgs/hex { };
   procheiro = pkgs.callPackage ./pkgs/procheiro { };
   iyakki = pkgs.callPackage ./pkgs/iyakki { inherit iyakkiSrc; };
+  bun = pkgs.callPackage ./pkgs/bun { };
+  rata = pkgs.callPackage ./pkgs/rata { inherit bun; };
+  opencode = pkgs.callPackage ./pkgs/opencode { };
+  opencode-desktop = pkgs.callPackage ./pkgs/opencode-desktop { inherit opencode; };
 
   hexWait = pkgs.writeShellApplication {
     name = "hex-wait-for-session";
@@ -90,7 +94,9 @@ in
     hyprpolkitagent
     powerMenu
     screenshot
-    pkgs.opencode-desktop
+    opencode-desktop
+    bun
+    rata
     pkgs.telegram-desktop
     (pkgs.callPackage ./pkgs/helium-browser { })
     pkgs.yadm

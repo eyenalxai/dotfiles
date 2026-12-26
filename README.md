@@ -22,7 +22,13 @@ Public yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tra
     pkgs/hex/                         # prebuilt Hex 3.9.1 wrapper and systemd service
     pkgs/iyakki/                      # iyakki built from Blood source
     pkgs/procheiro/                   # procheiro built from Blood source
+    pkgs/bun/                         # prebuilt Bun 1.5.0
+    pkgs/rata/                        # rata 0.14.1 built with Bun 1.5.0
+    pkgs/opencode/                    # OpenCode CLI 2.6.7 built from source
+    pkgs/opencode-desktop/            # OpenCode Desktop 2.6.7 with bundled CLI
 ```
+
+`bun` uses the official Bun 1.5.0 prebuilt Linux binary. `rata` and `opencode` are TypeScript built from source with Bun; `opencode-desktop` is the native Rust/Rune desktop app with the bundled OpenCode CLI sidecar.
 
 Runtime state and secrets stay ignored: `service.json`, Nix access tokens, GitHub CLI auth, VPN and Happ data, GPG private material, keyrings, 1Password and browser profiles, shell history, backups, and the generated `result` symlink.
 
@@ -106,6 +112,8 @@ blood-0.0.19 --version    # 0.0.19
 hex --version             # 3.9.1
 procheiro --version       # 0.2.0
 procheiro doctor
+bun --version             # 1.5.0
+rata --version            # 0.14.1
 gh --version              # authenticate separately; no token is tracked
 echo "$SSH_AUTH_SOCK"
 SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh-add -l

@@ -1,5 +1,10 @@
 { config, lib, pkgs, ... }:
 
+let
+  opencode = pkgs.callPackage ./pkgs/opencode { };
+  opencode-desktop = pkgs.callPackage ./pkgs/opencode-desktop { inherit opencode; };
+in
+
 {
   imports = [
     ./hardware-configuration.nix
@@ -160,6 +165,13 @@
   security.polkit.enablePkexecWrapper = true;
   programs.dconf.enable = true;
   gtk.iconCache.enable = true;
+
+  # Runtime-downloaded CEF browser and Office preview engines used by
+  # OpenCode Desktop need the FHS loader from nix-ld.
+  programs.nix-ld = {
+    enable = true;
+    libraries = opencode-desktop.passthru.nixLdLibraries;
+  };
 
   xdg.portal = {
     enable = true;
