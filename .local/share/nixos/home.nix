@@ -65,6 +65,8 @@ in
     pkgs.gnupg
     pkgs.libsecret
     pkgs.nautilus
+    pkgs.blood
+    pkgs.blood.lld
   ];
 
   # Passwordless default keyring so the Secret Service is unlocked
