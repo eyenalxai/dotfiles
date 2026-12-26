@@ -12,7 +12,7 @@
 
   users.users."gec" = {
     isNormalUser = true;
-    extraGroups = [ "wheel" "video" "render" "audio" "input" ];
+    extraGroups = [ "wheel" "video" "render" "audio" "input" "bluetooth" ];
     hashedPasswordFile = "/var/lib/aurora/owner-password.hash";
   };
 }

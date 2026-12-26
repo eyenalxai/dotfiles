@@ -137,7 +137,7 @@ yadm status
 systemctl --user is-active quickshell.service hypridle.service hyprpaper.service hex.service procheiro.service
 systemctl --user is-enabled quickshell.service hypridle.service hyprpaper.service hex.service procheiro.service
 hyprctl version | head -1
-command -v ghostty desktop-power-menu desktop-screenshot desktop-hyprpolkitagent
+command -v ghostty desktop-power-menu desktop-screenshot desktop-hyprpolkitagent adw-bluetooth
 command -v 1password opencode opencode-desktop helium happ AmneziaVPN \
   bun rata blood blood-0.0.19 hex procheiro iyakki
 test -L /etc/nixos && readlink /etc/nixos

@@ -47,20 +47,6 @@
 
   networking.wireless.iwd.enable = true;
 
-  # Bluetooth and its user-session helper.
-  hardware.bluetooth.enable = true;
-  hardware.bluetooth.powerOnBoot = true;
-  services.adw-bluetooth.enable = true;
-
-  # The user daemon can start before bluetoothd is ready during activation.
-  systemd.user.services.adw-bluetooth-daemon = {
-    unitConfig.StartLimitIntervalSec = 0;
-    serviceConfig = {
-      Restart = "on-failure";
-      RestartSec = "2s";
-    };
-  };
-
   # Btrfs mount options (subvol=... comes from hardware-configuration.nix).
   fileSystems."/".options = [ "compress=zstd" "noatime" ];
   fileSystems."/home".options = [ "compress=zstd" "noatime" ];
@@ -68,8 +54,8 @@
   fileSystems."/var".options = [ "compress=zstd" "noatime" ];
   fileSystems."/.snapshots".options = [ "compress=zstd" "noatime" ];
 
-  # User: password remains managed by the existing shadow database.
-  users.groups.bluetooth = { };
+  # User: password remains managed by the existing shadow database; Bluetooth
+  # services and the Adwaita Bluetooth manager are shared in modules/desktop.nix.
   users.users.gec = {
     isNormalUser = true;
     extraGroups = [
