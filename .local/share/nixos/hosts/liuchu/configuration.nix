@@ -24,8 +24,7 @@
   hardware.graphics.enable = true;
   hardware.cpu.amd.updateMicrocode = true;
 
-  # Networking: systemd-networkd + systemd-resolved + iwd are shared in
-  # modules/system/network.nix; only the host name is host-specific.
+  # Networking is shared in modules/system/network.nix; only the host name is set here.
   networking.hostName = "liuchu";
 
   # Btrfs mount options (subvol=... comes from hardware-configuration.nix).

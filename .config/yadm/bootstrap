@@ -189,10 +189,17 @@ EOF
    - Before secrets are decrypted on a fresh install, use wired networking, the installer's network setup, or copy files over SSH/USB; after decrypt, gec-secrets installs the shared Home Network iwd profile and the shared systemd-networkd + iwd + systemd-resolved stack connects automatically, with NetworkManager, wpa_supplicant, and macOS Wi-Fi sync disabled. Aurora hardware-bound state (Stage 1/ESP payloads, Touch ID/SEP enrollment, LUKS keys, firstboot state) stays installer/hardware managed and external.
    - One-time network cutover from NetworkManager (older generation):
      - Confirm /var/lib/iwd/Home Network.psk exists as 0600 root:root and matches the current Wi-Fi credentials (compare in-process; never print PSKs).
-     - Pre-copy the required aarch64 closure from liuchu (fetch missing paths from cache.nixos.org on liuchu, then nix copy --to ssh-ng://gec@192.168.1.134 <paths>), and verify the new generation builds on aurora offline before switching.
+     - Pre-copy the required aarch64 closure from liuchu (fetch missing paths from cache.nixos.org on liuchu, then nix copy --to ssh-ng://gec@192.168.1.134 <paths>), and verify the new generation builds on aurora: nixos-rebuild build --no-link --offline --flake /home/gec/.local/share/nixos#aurora.
      - Keep the old NetworkManager keyfile under /etc/NetworkManager/system-connections/ until verification passes.
-     - Before switching, arm an automatic root rollback timer with systemd-run --on-active: record the previous system generation, and have the timer restore that generation and run its switch-to-configuration switch (restoring NetworkManager/wpa_supplicant and the old network setup) if SSH/network has not returned and the timer was not cancelled.
-     - Switch, reconnect over SSH, and verify iwd is connected to Home Network, systemd-networkd and systemd-resolved are active, DNS/internet/git work, and NetworkManager/wpa_supplicant are absent or inactive. Cancel the rollback timer, then remove the old NetworkManager keyfile.
+     - Record the generation and new target, then arm the root rollback timer with the tracked helper before switching:
+         prev_gen=$(basename "$(readlink /nix/var/nix/profiles/system)" | sed -e 's/^system-//' -e 's/-link$//')
+         new_target=$(nix eval --offline --raw /home/gec/.local/share/nixos#nixosConfigurations.aurora.config.system.build.toplevel.outPath)
+         sudo systemd-run --unit=aurora-net-rollback --on-active=180s --timer-property=AccuracySec=1s /home/gec/.local/share/nixos/scripts/aurora-network-rollback.sh "$new_target" "$prev_gen"
+       scripts/aurora-network-rollback.sh switches the profile back to the recorded previous generation and runs its switch-to-configuration switch/boot (restoring NetworkManager/wpa_supplicant) if the profile still points at $new_target after 180s and the timer was not cancelled.
+     - Switch, reconnect over SSH, and verify iwd is connected to Home Network, systemd-networkd and systemd-resolved are active, DNS/internet/git work, and NetworkManager/wpa_supplicant are absent or inactive.
+     - Cancel the rollback timer and remove the old NetworkManager keyfile only after verification:
+         sudo systemctl stop aurora-net-rollback.timer aurora-net-rollback.service
+         sudo rm -f /etc/NetworkManager/system-connections/aurora-macos-*.nmconnection
 EOF
     ;;
 esac
