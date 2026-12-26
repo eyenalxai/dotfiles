@@ -12,13 +12,7 @@ let
       install_secret() {
         src="$1"
         dst="$2"
-        dir="$3"
-        if [ -d "$dir" ]; then
-          chmod 700 "$dir"
-        fi
         if [ -r "$src" ]; then
-          mkdir -p "$dir"
-          chmod 700 "$dir"
           install -m 0600 -o root -g root "$src" "$dst"
         elif [ -e "$dst" ]; then
           chmod 0600 "$dst"
@@ -29,8 +23,9 @@ let
       }
 
       install -d -m 0700 -o root -g root /var/lib/iwd
-      install_secret "${secretsDir}/shared/iwd-home-network.psk" "/var/lib/iwd/Home Network.psk" /var/lib/iwd
-      install_secret "${secretsDir}/shared/gec-password.hash" "/var/lib/gec-password.hash" /var/lib
+      chmod 700 /var/lib/iwd
+      install_secret "${secretsDir}/shared/iwd-home-network.psk" "/var/lib/iwd/Home Network.psk"
+      install_secret "${secretsDir}/shared/gec-password.hash" "/var/lib/gec-password.hash"
     '';
   };
 in
