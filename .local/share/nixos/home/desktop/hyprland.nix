@@ -1,4 +1,4 @@
-{ config, pkgs, osConfig, ... }:
+{ config, lib, pkgs, osConfig, ... }:
 
 let
   wallpaper = ../assets/wallpaper.png;
@@ -49,6 +49,36 @@ let
   };
 in
 {
+  options.desktop.hyprland.host = lib.mkOption {
+    default = { };
+    type = lib.types.submodule {
+      options = {
+        monitorScale = lib.mkOption {
+          type = lib.types.either lib.types.str lib.types.float;
+          default = "auto";
+        };
+        touchpadNaturalScroll = lib.mkOption {
+          type = lib.types.bool;
+          default = false;
+        };
+        touchpadScrollFactor = lib.mkOption {
+          type = lib.types.float;
+          default = 1.0;
+        };
+        keyboardKeymap = lib.mkOption {
+          type = lib.types.nullOr (lib.types.submodule {
+            options = {
+              device = lib.mkOption { type = lib.types.str; };
+              file = lib.mkOption { type = lib.types.path; };
+            };
+          });
+          default = null;
+        };
+      };
+    };
+  };
+
+  config = {
   home.packages = [
     hyprpolkitagent
     powerMenu
@@ -59,6 +89,7 @@ in
 
   xdg.configFile."hypr/hyprland.lua".source = ../hyprland.lua;
   xdg.configFile."hypr/workspaces.lua".source = ../workspaces.lua;
+  xdg.configFile."hypr/host.lua".text = "return " + lib.generators.toLua { } config.desktop.hyprland.host + "\n";
 
   services.hyprpaper = {
     enable = true;
@@ -143,4 +174,5 @@ in
 
   # hyprpolkitagent is autostarted from hyprland.lua so it registers for the
   # graphical logind session (it inherits XDG_SESSION_ID from Hyprland).
+  };
 }
