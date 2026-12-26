@@ -18,8 +18,9 @@ ShellRoot {
             id: panel
 
             property var modelData
-            property string wifiState: "unknown"
-            property string wifiSsid: ""
+            property string netKind: "disconnected"
+            property string netIface: ""
+            property string netLabel: "disconnected"
             property int volumePercent: 0
             property bool volumeMuted: false
             property bool volumeAvailable: false
@@ -62,16 +63,37 @@ ShellRoot {
             readonly property color cPeach: "#fab387"
             readonly property color cMauve: "#cba6f7"
 
-            readonly property bool wifiConnected: wifiState === "connected"
-            readonly property string wifiLabel: {
-                if (panel.wifiConnected) {
-                    return panel.wifiSsid.length > 0 ? panel.wifiSsid : "connected";
+            function readNetworkStatus(text) {
+                var line = String(text || "").split("\n")[0];
+                var fields = line.split("\t");
+                if (fields.length !== 3) {
+                    panel.resetNetworkStatus();
+                    return;
                 }
-                if (panel.wifiState === "connecting" || panel.wifiState === "scanning") {
-                    return panel.wifiState;
+                var kind = fields[0];
+                var iface = fields[1];
+                var label = fields[2];
+                if (kind === "disconnected" && iface.length === 0) {
+                    panel.resetNetworkStatus();
+                    return;
                 }
-                return "off";
+                if ((kind !== "wired" && kind !== "wifi") || iface.length === 0) {
+                    panel.resetNetworkStatus();
+                    return;
+                }
+                panel.netKind = kind;
+                panel.netIface = iface;
+                panel.netLabel = label.length > 0 ? label : (kind === "wired" ? "wired" : "Wi-Fi");
             }
+
+            function resetNetworkStatus() {
+                panel.netKind = "disconnected";
+                panel.netIface = "";
+                panel.netLabel = "disconnected";
+            }
+
+            readonly property bool netConnected: netKind === "wired" || netKind === "wifi"
+            readonly property string netGlyph: netKind === "wired" ? "\uf6ff" : "\uf1eb"
 
             readonly property var btAdapter: Bluetooth.defaultAdapter
             readonly property bool btAvailable: btAdapter !== null && btAdapter !== undefined
@@ -319,10 +341,10 @@ ShellRoot {
                     }
 
                     BarButton {
-                        glyph: "\uf1eb"
-                        label: panel.wifiLabel
+                        glyph: panel.netGlyph
+                        label: panel.netLabel
                         maxLabelWidth: 130
-                        foreground: panel.wifiConnected ? panel.cBlue : panel.cOverlay
+                        foreground: panel.netConnected ? panel.cBlue : panel.cOverlay
                     }
 
                     BarButton {
@@ -407,31 +429,25 @@ ShellRoot {
             }
 
             Process {
-                id: wifiProcess
-                command: ["iwctl", "station", "wlan0", "show"]
+                id: networkProcess
+                command: ["desktop-network-status"]
 
                 stdout: StdioCollector {
                     onStreamFinished: {
-                        const clean = text
-                            .replace(/\u001b\[[0-9;]*[A-Za-z]/g, "")
-                            .replace(/\r/g, "");
-                        const stateMatch = clean.match(/^\s*State\s+(\S+)/m);
-                        const ssidMatch = clean.match(/^\s*Connected network\s+(.+?)\s*$/m);
-                        panel.wifiState = stateMatch ? stateMatch[1] : "unavailable";
-                        panel.wifiSsid = ssidMatch ? ssidMatch[1] : "";
+                        panel.readNetworkStatus(text);
                     }
                 }
             }
 
             Timer {
-                id: wifiTimer
+                id: networkTimer
                 interval: 5000
                 running: true
                 repeat: true
                 triggeredOnStart: true
                 onTriggered: {
-                    if (!wifiProcess.running) {
-                        wifiProcess.running = true;
+                    if (!networkProcess.running) {
+                        networkProcess.running = true;
                     }
                 }
             }

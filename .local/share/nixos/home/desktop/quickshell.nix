@@ -1,4 +1,82 @@
+{ pkgs, ... }:
+
+let
+  networkStatus = pkgs.writeShellApplication {
+    name = "desktop-network-status";
+    runtimeInputs = [
+      pkgs.iproute2
+      pkgs.iwd
+      pkgs.gawk
+      pkgs.gnused
+      pkgs.coreutils
+    ];
+    text = ''
+      set -eu
+
+      candidates="$(
+        ip -o -4 route show default 2>/dev/null | gawk '
+          {
+            dev = ""; metric = 0;
+            for (i = 1; i <= NF; i++) {
+              if ($i == "dev" && i < NF) dev = $(i + 1);
+              if ($i == "metric" && i < NF) metric = $(i + 1);
+            }
+            if (dev != "") printf "%010d\t%s\n", metric + 0, dev;
+          }
+        ' | sort -n
+      )"
+
+      chosen_dev=""
+      chosen_kind=""
+      while IFS=$'\t' read -r _metric dev; do
+        [ -n "$dev" ] || continue
+        if [ -e "/sys/class/net/$dev/wireless" ] || [ -e "/sys/class/net/$dev/phy80211" ]; then
+          chosen_kind="wifi"
+          chosen_dev="$dev"
+          break
+        fi
+        if [ -e "/sys/class/net/$dev/device" ] && [ "$(cat "/sys/class/net/$dev/type" 2>/dev/null || printf 0)" = "1" ]; then
+          chosen_kind="wired"
+          chosen_dev="$dev"
+          break
+        fi
+      done <<< "$candidates"
+
+      if [ -z "$chosen_kind" ]; then
+        printf 'disconnected\t\tdisconnected\n'
+        exit 0
+      fi
+
+      if [ "$chosen_kind" = "wired" ]; then
+        printf 'wired\t%s\twired\n' "$chosen_dev"
+        exit 0
+      fi
+
+      label="Wi-Fi"
+      if command -v iwctl >/dev/null 2>&1; then
+        output="$(iwctl station "$chosen_dev" show 2>/dev/null || true)"
+        clean="$(printf '%s\n' "$output" | gawk '{ gsub(/\033\[[0-9;]*[A-Za-z]/, ""); gsub(/\r/, ""); print }')"
+        state="$(printf '%s\n' "$clean" | gawk '/^[[:space:]]*State[[:space:]]/ { print $2; exit }')"
+        ssid="$(printf '%s\n' "$clean" | gawk '
+          /^[[:space:]]*Connected network[[:space:]]/ {
+            sub(/^[[:space:]]*Connected network[[:space:]]+/, "");
+            sub(/[[:space:]]*$/, "");
+            print;
+            exit;
+          }
+        ')"
+        if [ "$state" = "connected" ] && [ -n "$ssid" ]; then
+          label="$ssid"
+        fi
+      fi
+
+      printf 'wifi\t%s\t%s\n' "$chosen_dev" "$label"
+    '';
+  };
+in
 {
+  home.packages = [ networkStatus ];
+
   programs.quickshell = {
     enable = true;
     configs."desktop" = ../quickshell;
