@@ -109,5 +109,6 @@
     wl-clipboard
     playerctl
     libnotify
+    pwvucontrol
   ];
 }

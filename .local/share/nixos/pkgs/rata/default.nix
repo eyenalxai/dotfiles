@@ -89,6 +89,9 @@ stdenv.mkDerivation {
     changelog = "https://github.com/eyenalxai/rata/releases/tag/v${version}";
     license = lib.licenses.mit;
     mainProgram = "rata";
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
   };
 }

@@ -34,8 +34,11 @@ stdenv.mkDerivation (finalAttrs: {
 
   # Happ is proprietary and only published as prebuilt FHS packages.
   src = fetchurl {
-    url = "https://github.com/Happ-proxy/happ-desktop/releases/download/${finalAttrs.version}/Happ.linux.x64.deb";
-    hash = "sha256-I6GC62ajo7XMjcHXAAfWkEtX5AgQOl+7+s9kowNhD+M=";
+    url = "https://github.com/Happ-proxy/happ-desktop/releases/download/${finalAttrs.version}/Happ.linux.${if stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}.deb";
+    hash = if stdenv.hostPlatform.isAarch64 then
+      "sha256-XsG+IJPIwD8te5pg3mdrFuqw3kFXOuq+Pvld0jp51DY="
+    else
+      "sha256-I6GC62ajo7XMjcHXAAfWkEtX5AgQOl+7+s9kowNhD+M=";
   };
 
   nativeBuildInputs = [
@@ -110,6 +113,9 @@ stdenv.mkDerivation (finalAttrs: {
     license = lib.licenses.unfree;
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
     mainProgram = "happ";
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
   };
 })

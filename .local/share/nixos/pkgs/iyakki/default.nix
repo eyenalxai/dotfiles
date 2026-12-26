@@ -105,6 +105,9 @@ stdenv.mkDerivation {
     description = "Local video player for Linux/Wayland on Hyprland";
     homepage = "https://github.com/eyenalxai/iyakki";
     mainProgram = "iyakki";
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
   };
 }

@@ -56,17 +56,31 @@
   zlib,
 }:
 
+let
+  system = stdenv.hostPlatform.system;
+  sources = {
+    x86_64-linux = {
+      arch = "x86_64_linux";
+      hash = "sha256-Bez6BMWjKXBGFWr8y3LDli0hCPpG2VZjmeA6dj0/0/o=";
+    };
+    aarch64-linux = {
+      arch = "arm64_linux";
+      hash = "sha256-OnyFcFCY4c+exTlobpVKfqtKsaY5QC0fG9nlJBC7QQ8=";
+    };
+  };
+  source = sources.${system} or (throw "helium-browser: unsupported system ${system}");
+in
 stdenv.mkDerivation (finalAttrs: {
   pname = "helium-browser";
   version = "0.23.4.1";
 
-  # Official prebuilt x86_64 release; Helium is not compiled from source.
+  # Official prebuilt release; Helium is not compiled from source.
   src = fetchurl {
-    url = "https://github.com/imputnet/helium-linux/releases/download/${finalAttrs.version}/helium-${finalAttrs.version}-x86_64_linux.tar.xz";
-    hash = "sha256-Bez6BMWjKXBGFWr8y3LDli0hCPpG2VZjmeA6dj0/0/o=";
+    url = "https://github.com/imputnet/helium-linux/releases/download/${finalAttrs.version}/helium-${finalAttrs.version}-${source.arch}.tar.xz";
+    hash = source.hash;
   };
 
-  sourceRoot = "helium-${finalAttrs.version}-x86_64_linux";
+  sourceRoot = "helium-${finalAttrs.version}-${source.arch}";
 
   nativeBuildInputs = [
     autoPatchelfHook
@@ -166,6 +180,9 @@ stdenv.mkDerivation (finalAttrs: {
     license = lib.licenses.gpl3Only;
     sourceProvenance = with lib.sourceTypes; [ binaryNativeCode ];
     mainProgram = "helium";
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
   };
 })

@@ -40,8 +40,11 @@ stdenv.mkDerivation (finalAttrs: {
   version = "3.9.1";
 
   src = fetchurl {
-    url = "https://github.com/anomalyco/hex/releases/download/v${finalAttrs.version}/hex-${finalAttrs.version}-linux-x64.deb";
-    hash = "sha256-Xvvbdnp/qwwHMW8J1jee6PBk/ytiqPV9Hm/dqeH3Owk=";
+    url = "https://github.com/anomalyco/hex/releases/download/v${finalAttrs.version}/hex-${finalAttrs.version}-linux-${if stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}.deb";
+    hash = if stdenv.hostPlatform.isAarch64 then
+      "sha256-ReZ+hMZqOsbtvYpCECXxawh0XVWbl0/PaSXV/qjee9I="
+    else
+      "sha256-Xvvbdnp/qwwHMW8J1jee6PBk/ytiqPV9Hm/dqeH3Owk=";
   };
 
   nativeBuildInputs = [
@@ -109,7 +112,10 @@ stdenv.mkDerivation (finalAttrs: {
     homepage = "https://anoma.ly/hex/";
     license = lib.licenses.mit;
     mainProgram = "hex";
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
     sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
   };
 })

@@ -59,6 +59,14 @@ let
     inherit src;
     dontUnpack = false;
     dontFixup = true;
+    outputHashMode = "recursive";
+    outputHash =
+      {
+        x86_64-linux = "sha256-ghmOy2YVzwrvcBq0HSaPyR89Ja27GHcdR9lUXuLVnDU=";
+        aarch64-linux = "sha256-PK6gmFnk58yfLUweVGxQeoqEg8vvo7FgUCDOu6rXbgE=";
+      }
+      .${stdenvNoCC.hostPlatform.system}
+      or (throw "procheiro: unsupported system ${stdenvNoCC.hostPlatform.system}");
     nativeBuildInputs = [ blood_0_0_19 ];
     env = {
       BLOOD_TOOLCHAIN = "local";
@@ -79,8 +87,6 @@ let
       mkdir -p "$out"
       runHook postInstall
     '';
-    outputHashMode = "recursive";
-    outputHash = "sha256-ghmOy2YVzwrvcBq0HSaPyR89Ja27GHcdR9lUXuLVnDU=";
   };
 in
 stdenv.mkDerivation {
@@ -132,6 +138,9 @@ stdenv.mkDerivation {
     description = "Standalone clipboard history manager for Hyprland on Wayland";
     homepage = "https://github.com/eyenalxai/procheiro";
     mainProgram = "procheiro";
-    platforms = [ "x86_64-linux" ];
+    platforms = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
   };
 }
