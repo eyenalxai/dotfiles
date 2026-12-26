@@ -24,6 +24,20 @@ ShellRoot {
             property int volumePercent: 0
             property bool volumeMuted: false
             property bool volumeAvailable: false
+            property string keyboardLayoutName: ""
+            property int keyboardLayoutCount: 0
+            property int keyboardLayoutIndex: 0
+            readonly property bool keyboardRussian: keyboardLayoutName.indexOf("Russian") === 0
+            readonly property string keyboardBadge: {
+                const name = panel.keyboardLayoutName;
+                if (panel.keyboardRussian) {
+                    return "RU";
+                }
+                if (name.indexOf("English") === 0) {
+                    return "EN";
+                }
+                return name.length >= 2 ? name.slice(0, 2).toUpperCase() : "--";
+            }
 
             readonly property int workspaceSlots: 10
             property var workspaceBlocks: ({})
@@ -92,6 +106,40 @@ ShellRoot {
                 panel.netLabel = "disconnected";
             }
 
+            function readKeyboardLayout(text) {
+                try {
+                    const devices = JSON.parse(String(text || ""));
+                    const keyboards = Array.isArray(devices.keyboards) ? devices.keyboards : [];
+                    let active = null;
+                    for (let i = 0; i < keyboards.length; ++i) {
+                        if (keyboards[i] && keyboards[i].main === true) {
+                            active = keyboards[i];
+                            break;
+                        }
+                    }
+                    if (!active && keyboards.length > 0) {
+                        active = keyboards[0];
+                    }
+                    panel.keyboardLayoutName = active && typeof active.active_keymap === "string" ? active.active_keymap : "";
+                    const layouts = active && typeof active.layout === "string" && active.layout.length > 0 ? active.layout.split(",") : [];
+                    panel.keyboardLayoutCount = layouts.length > 0 ? layouts.length : (panel.keyboardLayoutName.length > 0 ? 1 : 0);
+                    panel.keyboardLayoutIndex = active && typeof active.active_layout_index === "number" ? active.active_layout_index : 0;
+                } catch (error) {
+                    panel.keyboardLayoutName = "";
+                    panel.keyboardLayoutCount = 0;
+                    panel.keyboardLayoutIndex = 0;
+                }
+            }
+
+            function cycleKeyboardLayout() {
+                if (panel.keyboardLayoutCount < 2) {
+                    return;
+                }
+                const next = (panel.keyboardLayoutIndex + 1) % panel.keyboardLayoutCount;
+                Quickshell.execDetached(["hyprctl", "switchxkblayout", "all", String(next)]);
+                keyboardLayoutRefreshDelay.restart();
+            }
+
             readonly property bool netConnected: netKind === "wired" || netKind === "wifi"
             readonly property string netGlyph: netKind === "wired" ? "\uf6ff" : "\uf1eb"
 
@@ -134,6 +182,9 @@ ShellRoot {
             readonly property string activeTitle: Hyprland.activeToplevel && Hyprland.activeToplevel.title ? Hyprland.activeToplevel.title : "Desktop"
 
             screen: modelData
+            Component.onCompleted: {
+                keyboardLayoutProcess.running = true;
+            }
             anchors {
                 top: true
                 left: true
@@ -389,6 +440,14 @@ ShellRoot {
                         }
                     }
 
+                    BarButton {
+                        label: panel.keyboardBadge
+                        maxLabelWidth: 40
+                        visible: panel.keyboardLayoutCount > 1
+                        foreground: panel.keyboardLayoutName.length === 0 ? panel.cOverlay : (panel.keyboardRussian ? panel.cBlue : panel.cText)
+                        onActivated: panel.cycleKeyboardLayout()
+                    }
+
                     Rectangle {
                         Layout.preferredWidth: 1
                         Layout.preferredHeight: 18
@@ -485,6 +544,28 @@ ShellRoot {
                 }
             }
 
+            Process {
+                id: keyboardLayoutProcess
+                command: ["hyprctl", "-j", "devices"]
+
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        panel.readKeyboardLayout(text);
+                    }
+                }
+            }
+
+            Timer {
+                id: keyboardLayoutRefreshDelay
+                interval: 150
+                repeat: false
+                onTriggered: {
+                    if (!keyboardLayoutProcess.running) {
+                        keyboardLayoutProcess.running = true;
+                    }
+                }
+            }
+
             Timer {
                 id: volumeRefreshDelay
                 interval: 150
@@ -508,6 +589,9 @@ ShellRoot {
                     if (name === "configreloaded" || name === "workspacev2" || name === "moveworkspacev2" || name === "changeworkspaceid" || name === "monitoradded" || name === "monitorremoved") {
                         Hyprland.refreshMonitors();
                         Hyprland.refreshWorkspaces();
+                    }
+                    if (name === "activelayout" || name === "configreloaded") {
+                        keyboardLayoutRefreshDelay.restart();
                     }
                 }
             }
