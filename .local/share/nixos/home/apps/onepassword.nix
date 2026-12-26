@@ -12,6 +12,4 @@
     StartupNotify=false
     X-GNOME-Autostart-enabled=true
   '';
-
-  home.sessionVariables.SSH_AUTH_SOCK = "/home/gec/.1password/agent.sock";
 }
