@@ -7,14 +7,19 @@ let
       pkgs.iproute2
       pkgs.iwd
       pkgs.gawk
-      pkgs.gnused
       pkgs.coreutils
     ];
     text = ''
       set -eu
 
+      # Physical default routes only: IPv4 and IPv6 default routes are merged so
+      # either address family can identify the primary link. VPN/tunnel devices
+      # are skipped because they are neither wireless nor physical type-1 links.
       candidates="$(
-        ip -o -4 route show default 2>/dev/null | gawk '
+        {
+          ip -o -4 route show default 2>/dev/null || true
+          ip -o -6 route show default 2>/dev/null || true
+        } | gawk '
           {
             dev = ""; metric = 0;
             for (i = 1; i <= NF; i++) {
@@ -61,6 +66,7 @@ let
           /^[[:space:]]*Connected network[[:space:]]/ {
             sub(/^[[:space:]]*Connected network[[:space:]]+/, "");
             sub(/[[:space:]]*$/, "");
+            gsub(/[\t\r\n]+/, " ");
             print;
             exit;
           }
