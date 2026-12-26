@@ -23,7 +23,7 @@ let
       xkb_compat { include "complete" };
       xkb_symbols { include "pc+us+inet(evdev)+aurora(mac_remap)" };
       xkb_geometry { include "pc(pc105)" };
-    }
+    };
   '';
 
   keymap = pkgs.runCommand "aurora-xkb-keymap.xkb" {
