@@ -10,6 +10,10 @@ local powerMenu = "desktop-power-menu"
 local screenshot = "desktop-screenshot"
 local workspaces = require("workspaces")
 
+local function shellQuote(value)
+    return "'" .. tostring(value):gsub("'", "'\\''") .. "'"
+end
+
 -------------------
 ---- AUTOSTART ----
 -------------------
@@ -227,8 +231,8 @@ hl.bind("XF86AudioMute",        hl.dsp.exec_cmd("swayosd-client --output-volume 
 hl.bind("XF86AudioMicMute",     hl.dsp.exec_cmd("swayosd-client --input-volume mute-toggle"),  { locked = true, repeating = true })
 
 if host.brightnessDevice then
-    hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("swayosd-client --brightness raise --device " .. host.brightnessDevice), { locked = true, repeating = true })
-    hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("swayosd-client --brightness lower --device " .. host.brightnessDevice), { locked = true, repeating = true })
+    hl.bind("XF86MonBrightnessUp",   hl.dsp.exec_cmd("swayosd-client --brightness raise --device " .. shellQuote(host.brightnessDevice)), { locked = true, repeating = true })
+    hl.bind("XF86MonBrightnessDown", hl.dsp.exec_cmd("swayosd-client --brightness lower --device " .. shellQuote(host.brightnessDevice)), { locked = true, repeating = true })
 end
 
 hl.bind("XF86AudioNext",  hl.dsp.exec_cmd("playerctl next"),       { locked = true })
