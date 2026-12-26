@@ -30,7 +30,7 @@ end
 local o = { shell_quote = shell_quote, bind_expressions = {} }
 
 local SLOTS = 10
-local STATE_DIR = state_home .. "/liuchu/monitors"
+local STATE_DIR = state_home .. "/desktop/monitors"
 local STATE_FILE = STATE_DIR .. "/workspaces"
 local MERGED_FILE = STATE_DIR .. "/workspaces-merged"
 

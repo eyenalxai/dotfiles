@@ -1,6 +1,11 @@
-# liuchu NixOS and dotfiles
+# liuchu and aurora NixOS and dotfiles
 
-Public yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tracks the complete NixOS/home-manager flake, non-paid agent skills, and the safe loose dotfiles needed to rebuild the machine.
+Private yadm repository rooted at `/home/gec` managing two NixOS hosts:
+
+- `liuchu`: x86_64 workstation on NixOS 26.11.
+- `aurora`: Apple Silicon MacBook running Aurora NixOS (NixOS 27.05 with Aurora's locked nixpkgs-unstable).
+
+It tracks one NixOS/Home Manager flake, non-paid agent skills, and yadm's own config/bootstrap. Home Manager owns the user dotfiles and desktop configuration.
 
 ## Layout
 
@@ -9,34 +14,46 @@ Public yadm repository rooted at `/home/gec` for the `liuchu` NixOS host. It tra
   .gitignore                          # allow-list for this yadm worktree
   README.md
   .agents/                            # non-paid agent skills and skill lock metadata
-  .config/git/config                  # Git identity and GPG commit signing
   .config/yadm/config                 # yadm encryption recipient
   .config/yadm/bootstrap              # post-clone checks and next steps
-  .config/opencode/opencode.json      # OpenCode provider config (no secret values)
   .local/share/nixos/
     flake.nix  flake.lock
-    configuration.nix  home.nix  happ-desktop.nix
-    hardware-configuration.nix
-    hyprland.lua  workspaces.lua
-    assets/  quickshell/  pkgs/
-    pkgs/hex/                         # prebuilt Hex 3.9.1 wrapper and systemd service
-    pkgs/iyakki/                      # iyakki built from Blood source
-    pkgs/procheiro/                   # procheiro built from Blood source
-    pkgs/bun/                         # prebuilt Bun 1.5.0
-    pkgs/rata/                        # rata 0.14.1 built with Bun 1.5.0
-    pkgs/opencode/                    # OpenCode CLI 2.6.7 built from source
-    pkgs/opencode-desktop/            # OpenCode Desktop 2.6.7 with bundled CLI
+    hosts/
+      liuchu/                         # workstation hardware, boot, networking, local apps
+      aurora/                         # Aurora machined config, filesystem UUIDs, SSH/update settings
+    modules/
+      common.nix                      # shared NixOS settings, SSH authorization, known hosts
+      desktop.nix                     # shared Hyprland, UWSM, greetd, PipeWire, portals, fonts
+    home/
+      common.nix                      # shared user packages, Bash, Git, OpenCode config
+      desktop.nix                     # shared Hyprland/Quickshell/Ghostty/fuzzel/mako/lock setup
+      liuchu.nix                      # liuchu packages, 1Password autostart, Hex, Procheiro
+      aurora.nix                      # aurora-specific Home Manager settings
+      hyprland.lua  workspaces.lua  opencode.json  assets/  quickshell/
+    pkgs/                             # liuchu local packages (Bun, rata, OpenCode, Hex, iyakki, procheiro, Helium, AmneziaVPN, Happ)
 ```
 
-`bun` uses the official Bun 1.5.0 prebuilt Linux binary. `rata` and `opencode` are TypeScript built from source with Bun; `opencode-desktop` is the native Rust/Rune desktop app with the bundled OpenCode CLI sidecar.
+The flake exposes two independent outputs:
 
-Runtime state and secrets stay ignored: `service.json`, Nix access tokens, GitHub CLI auth, VPN and Happ data, GPG private material, keyrings, 1Password and browser profiles, shell history, backups, and the generated `result` symlink.
+- `liuchu` uses nixpkgs `nixos-26.11`, Home Manager `release-26.11`, `blood-nix`, and the private `iyakki-src` input.
+- `aurora` uses the locked `aurora-silicon/nixos-aurora` channel input (Aurora's own kernel, Mesa, firmware, signed cache and patched Hyprland), its locked nixpkgs-unstable, and Home Manager `master` following Aurora's nixpkgs.
 
-The flake input `iyakki-src` points to the private `eyenalxai/iyakki` repository (tag `v0.1.0`). Building on a fresh machine requires GitHub credentials for that input, such as a `github.com=...` entry in `access-tokens` in the user and root Nix configuration (mode 0600, never tracked here), or a prefetched source path. `iyakki` and `procheiro` are built from source with Blood `0.0.19`, which the flake keeps installed alongside Blood `0.0.23` (`blood` is 0.0.23; `blood-0.0.19` and `blood-dev-0.0.19` are 0.0.19).
+Shared modules must evaluate under both pins. Host differences belong in the host modules; shared desktop helper commands use host-neutral names (`desktop-power-menu`, `desktop-screenshot`, `desktop-hyprpolkitagent`, Quickshell config `desktop`), and the lock screen label follows `networking.hostName`. No yadm alternates or templates are used.
+
+Runtime state and secrets stay ignored: `service.json`, Nix access tokens, GitHub CLI auth, VPN and Happ data, GPG private material, keyrings, 1Password and browser profiles, shell history, backups, and generated `result` symlinks.
+
+`bun`, `rata`, `opencode`, `opencode-desktop`, `Helium`, `AmneziaVPN`, `Happ`, `hex`, `iyakki`, and `procheiro` are liuchu-only for now. `aurora` receives the shared Hyprland/Ghostty/Quickshell desktop stack and shared Home Manager configuration; its Git/GPG/1Password client setup is deferred, so `liuchu` remains the only Git writer. The flake input `iyakki-src` points to the private `eyenalxai/iyakki` repository (tag `v0.1.0`); building liuchu on a fresh machine needs GitHub credentials for that input or a prefetched source path.
+
+## aurora specifics
+
+- `aurora` keeps `aurora.desktop = "minimal"` and adds the shared Hyprland + UWSM + `greetd` autologin stack from `modules/desktop.nix`. Aurora's overlay patches Hyprland for Apple display formats, and its `gpu-ready` service gates `greetd` until the GPU render node is ready.
+- `hosts/aurora/owner.nix` points `aurora.update.flake` at `/home/gec/.local/share/nixos#aurora`, so `sudo aurora-update` updates and switches this consumer flake.
+- SSH is declarative: `aurora.openssh.startAtBoot = true` enables `sshd` at boot and opens TCP 22, `modules/common.nix` disables password and keyboard-interactive authentication, and only the 1Password `SSH Personal` public key is authorized for `gec`. The user password hash stays outside the Nix store at `/var/lib/aurora/owner-password.hash`.
+- Changes are currently authored, signed and pushed from `liuchu`, then deployed to `aurora` over SSH from `liuchu`; no Git credentials, GPG secret key or 1Password are installed on `aurora` yet.
 
 ## Commit identity and signing
 
-`~/.config/git/config` is tracked in plaintext:
+Home Manager generates `~/.config/git/config` from `home/common.nix`:
 
 ```ini
 [user]
@@ -49,40 +66,50 @@ The flake input `iyakki-src` points to the private `eyenalxai/iyakki` repository
   defaultBranch = main
 ```
 
-The signing key fingerprint is public. The GPG secret key for `62D6F8BFF51C0DA9` and its passphrase are not in this repository. Restore the secret key separately on a fresh machine before signing or decrypting. When pinentry asks for the passphrase, saving it in the password manager lets later signs use the passwordless default keyring.
-
-Verify a commit signature with:
+The signing key fingerprint is public. The GPG secret key for `62D6F8BFF51C0DA9` and its passphrase are not in this repository. Restore the secret key separately before signing or decrypting; on liuchu it is present and its passphrase can be cached in the passwordless default keyring. All commits are made and pushed from `liuchu`. Verify a commit signature with:
 
 ```sh
 yadm log --show-signature -1
 ```
 
+## Rebuild commands
+
+Both hosts use the shared flake at `/home/gec/.local/share/nixos`; `/etc/nixos` is a symlink to that directory on both machines.
+
+```sh
+# liuchu
+nixos-rebuild build --no-link --flake /home/gec/.local/share/nixos#liuchu
+sudo nixos-rebuild switch --flake /home/gec/.local/share/nixos#liuchu
+
+# aurora (run on aurora or over SSH)
+nixos-rebuild build --no-link --flake /home/gec/.local/share/nixos#aurora
+sudo nixos-rebuild switch --flake /home/gec/.local/share/nixos#aurora
+sudo aurora-update   # updates and switches the aurora input from channel-testing
+```
+
+Use the absolute flake path and keep `result` links outside the flake directory or pass `--no-link`. Nix treats `/home/gec/.local/share/nixos` as a path flake because yadm has no `.git` in `$HOME`, so keep the flake directory free of untracked secrets and scratch files. After an Aurora switch the bootloader stage may arm a one-time Stage 2 trial; the next boot commits it after the device-tree check.
+
 ## Fresh-machine rebuild
 
-1. Install NixOS 26.11 x86_64 with the disk layout expected by `hardware-configuration.nix`: LUKS mapping `cryptroot`, Btrfs subvolumes `@`, `@home`, `@nix`, `@var`, `@snapshots`, and a vfat `/boot` ESP. Create user `gec` with `wheel` and set its password separately; password hashes are not stored in this flake.
-2. On different hardware or recreated filesystems, regenerate `hardware-configuration.nix` (LUKS and ESP UUIDs change when those are recreated). Keep the `cryptroot` mapping and subvolume names. `nixos-generate-config` can produce the hardware module; merge it into `/home/gec/.local/share/nixos/hardware-configuration.nix`.
-3. Sign in to the 1Password desktop app and unlock it. Under developer settings confirm the SSH agent is enabled; the default agent exposes the active SSH keys from Personal/Private/Employee vaults. `SSH Dotfiles` is registered as a write-enabled deploy key on the repository. The tracked NixOS configuration exports `SSH_AUTH_SOCK=/home/gec/.1password/agent.sock` and autostarts 1Password in the graphical session.
-4. Obtain the repository over SSH. On a fresh system without yadm or git, use a temporary shell:
+For `liuchu`:
+
+1. Install NixOS 26.11 x86_64 with the disk layout expected by `hosts/liuchu/hardware-configuration.nix`: LUKS mapping `cryptroot`, Btrfs subvolumes `@`, `@home`, `@nix`, `@var`, `@snapshots`, and a vfat `/boot` ESP. Create user `gec` with `wheel` and set its password separately; password hashes are not stored in this flake.
+2. On different hardware or recreated filesystems, regenerate the hardware module (`nixos-generate-config`) and merge it into `hosts/liuchu/hardware-configuration.nix`, keeping the `cryptroot` mapping and subvolume names.
+3. Sign in to the 1Password desktop app and unlock it. Confirm the SSH agent is enabled; `SSH Dotfiles` is registered as a write-enabled deploy key on the repository, and the tracked configuration exports `SSH_AUTH_SOCK=/home/gec/.1password/agent.sock` on liuchu and autostarts 1Password in its graphical session.
+4. Obtain the repository over SSH on a system that has Git credentials (liuchu):
 
    ```sh
    nix shell nixpkgs#yadm nixpkgs#git nixpkgs#openssh nixpkgs#gnupg
-   # inside that temporary shell:
    yadm clone --no-bootstrap git@github.com:eyenalxai/dotfiles.git
    yadm status -uall
    yadm bootstrap
    ```
 
-   `yadm clone` leaves existing differing files untouched and prints a note. Review `yadm diff` and reconcile only the paths you intend to replace. Prefer `--no-bootstrap` on first clone, inspect the checked-out script, then run `yadm bootstrap` (or use `yadm clone --bootstrap` for a trusted clone).
+   `yadm clone` leaves existing differing files untouched; review `yadm diff` and reconcile only intended paths.
 5. Verify the GPG secret key is present (`gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9`); restore it from its separate backup if needed.
-6. Validate and switch:
+6. Make `/etc/nixos` point at the repository (`sudo rm -rf /etc/nixos && sudo ln -sfn /home/gec/.local/share/nixos /etc/nixos`), then validate and switch as above. Reboot when convenient so greetd, UWSM, LUKS, and systemd-boot state are fresh.
 
-   ```sh
-   nixos-rebuild build --no-link --flake /home/gec/.local/share/nixos#liuchu
-   sudo nixos-rebuild switch --flake /home/gec/.local/share/nixos#liuchu
-   ```
-
-   Use the absolute flake path. `result` is intentionally not tracked; keep build links outside the flake directory or pass `--no-link`. Nix treats `/home/gec/.local/share/nixos` as a path flake because yadm has no `.git` in `$HOME`, so keep the flake directory free of untracked secrets and scratch files.
-7. Reboot when convenient so greetd, UWSM, LUKS, and systemd-boot state are fresh.
+For `aurora`, use the Aurora installer and keep the generated `machine.nix` and owner password flow; the tracked files are `hosts/aurora/machine.nix` (Aurora image layout, initial state version, desktop profile) and `hosts/aurora/owner.nix` (hostname, user password file reference, SSH boot settings, update flake path). After install, place the tracked flake at `/home/gec/.local/share/nixos`, make `/etc/nixos` a symlink to it, and switch with `#aurora`. Until Git/GPG/1Password are configured on aurora, deploy tracked files and yadm history from liuchu over SSH.
 
 ## Encryption when needed
 
@@ -97,42 +124,47 @@ For a future secret in `$HOME`:
 
 If NixOS activation itself ever needs a secret, use sops-nix with a key available to root at activation; do not put plaintext secrets in the flake or Nix store.
 
-## Post-clone verification
+## Verification
+
+Common desktop and repository checks on either host:
 
 ```sh
-# System and services
 nixos-version
-systemctl --user is-active quickshell.service hypridle.service hyprpaper.service gpg-agent.service hex.service procheiro.service
-
-# Tools and environment
-git --version
 yadm status
+systemctl --user is-active quickshell.service hypridle.service hyprpaper.service
+systemctl --user is-enabled quickshell.service hypridle.service hyprpaper.service
+hyprctl version | head -1
+command -v ghostty desktop-power-menu desktop-screenshot desktop-hyprpolkitagent
+test -L /etc/nixos && readlink /etc/nixos
+```
+
+Liuchu-specific checks:
+
+```sh
 blood --version            # 0.0.23
-blood-0.0.19 --version    # 0.0.19
-hex --version             # 3.9.1
-procheiro --version       # 0.2.0
+blood-0.0.19 --version     # 0.0.19
+hex --version              # 3.9.1
+procheiro --version        # 0.2.0
 procheiro doctor
-bun --version             # 1.5.0
-rata --version            # 0.14.1
-gh --version              # authenticate separately; no token is tracked
-echo "$SSH_AUTH_SOCK"
+bun --version              # 1.5.0
+rata --version             # 0.14.1
+gh --version               # authenticate separately; no token is tracked
+echo "$SSH_AUTH_SOCK"      # /home/gec/.1password/agent.sock
 SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh-add -l
 SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh -T git@github.com   # exits 1 on success
-
-# Repository auth (read-only; git is on PATH after the switch)
 git ls-remote git@github.com:eyenalxai/dotfiles.git HEAD
-
-# Signed history
 yadm log --show-signature -1
-
-# 1Password browser allowance and Helium integration
 cat /etc/1password/custom_allowed_browsers    # should contain helium
-test -f "$HOME/.config/google-chrome/NativeMessagingHosts/com.1password.1password.json" && echo manifest-present
-pgrep -af 1Password-BrowserSupport
-
-# Keyring and GPG
 ls -l "$HOME/.local/share/keyrings/Default_keyring.keyring"
 gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9
 ```
 
-1Password still needs manual GUI setup on a fresh machine: sign in and unlock, enable **Settings → Browser → Connect with 1Password in the browser**, install the 1Password extension in Helium from the Chrome Web Store, and enable **Integrate this extension with the 1Password desktop app** in the extension settings. `programs._1password-gui.customAllowedBrowsers = [ "helium" ]` writes `/etc/1password/custom_allowed_browsers`; 1Password creates native messaging manifests at runtime (Helium falls back to the Chrome manifest path). Helium is not an officially tested 1Password browser, so treat that integration as working but best-effort.
+Aurora SSH checks from liuchu (key login uses the `SSH Personal` key from 1Password; password login must fail):
+
+```sh
+ssh -o PreferredAuthentications=publickey -o PasswordAuthentication=no gec@192.168.1.134 'hostname'
+ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no -o BatchMode=yes gec@192.168.1.134 true   # must fail
+ssh gec@192.168.1.134 'systemctl is-enabled sshd; sudo sshd -T | grep -iE "^(passwordauthentication|kbdinteractiveauthentication)"'
+```
+
+On liuchu, 1Password still needs manual GUI setup on a fresh machine: sign in and unlock, enable **Settings → Browser → Connect with 1Password in the browser**, install the 1Password extension in Helium from the Chrome Web Store, and enable **Integrate this extension with the 1Password desktop app** in the extension settings. `programs._1password-gui.customAllowedBrowsers = [ "helium" ]` writes `/etc/1password/custom_allowed_browsers`; 1Password creates native messaging manifests at runtime. Helium is not an officially tested 1Password browser, so treat that integration as working but best-effort.

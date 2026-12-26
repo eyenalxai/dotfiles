@@ -2,10 +2,16 @@
 set -u
 
 repo_dir="$HOME/.local/share/nixos"
-flake="$repo_dir#liuchu"
+host="$(uname -n)"
+flake="$repo_dir#$host"
 
-echo "liuchu dotfiles bootstrap"
+echo "$host dotfiles bootstrap"
 echo
+
+case "$host" in
+  liuchu|aurora) ;;
+  *) echo "warning: unknown host '$host'; expected liuchu or aurora" >&2 ;;
+esac
 
 if [[ ! -f "$repo_dir/flake.nix" ]]; then
   echo "error: flake not found at $repo_dir" >&2
@@ -35,11 +41,21 @@ fi
 if [[ -S "${SSH_AUTH_SOCK:-/home/gec/.1password/agent.sock}" ]]; then
   echo "SSH agent socket: present (${SSH_AUTH_SOCK:-/home/gec/.1password/agent.sock})"
 else
-  echo "SSH agent socket: missing (sign in to 1Password and enable the SSH agent)"
+  echo "SSH agent socket: missing (on liuchu sign in to 1Password and enable the SSH agent; aurora Git/GPG/1Password setup is deferred)"
+fi
+
+if [[ "$(readlink /etc/nixos 2>/dev/null || true)" != "$repo_dir" ]]; then
+  echo "/etc/nixos: not yet a symlink to $repo_dir"
+else
+  echo "/etc/nixos: symlinked to $repo_dir"
 fi
 
 echo
 echo "Next steps:"
-echo "  1. Review README.md and regenerate hardware-configuration.nix if this is different hardware."
-echo "  2. Validate: nixos-rebuild build --no-link --flake $flake"
-echo "  3. Switch:   sudo nixos-rebuild switch --flake $flake"
+echo "  - Review README.md and update hosts/$host/hardware-configuration.nix or machine.nix if this is different hardware."
+if [[ "$host" == "aurora" ]]; then
+  echo "  - aurora currently receives tracked changes from liuchu over SSH; Git/GPG/1Password on aurora are deferred."
+fi
+echo "  - Validate: nixos-rebuild build --no-link --flake $flake"
+echo "  - Switch:   sudo nixos-rebuild switch --flake $flake"
+echo "  - Keep /etc/nixos symlinked: sudo ln -sfn $repo_dir /etc/nixos (replace an existing /etc/nixos directory only after moving its files into hosts/aurora)"

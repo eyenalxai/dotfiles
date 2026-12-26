@@ -1,0 +1,18 @@
+# Aurora image machine configuration
+{ ... }: {
+  networking.hostName = "aurora";
+  aurora.firstboot.passwordHooks = false;
+
+  # OpenSSH starts at boot through Aurora's declarative option; key-only auth
+  # and the authorized SSH Personal key come from the shared NixOS module.
+  aurora.openssh.startAtBoot = true;
+
+  # Aurora updates read and write this flake at its home-directory path.
+  aurora.update.flake = "/home/gec/.local/share/nixos#aurora";
+
+  users.users."gec" = {
+    isNormalUser = true;
+    extraGroups = [ "wheel" "video" "render" "audio" "input" ];
+    hashedPasswordFile = "/var/lib/aurora/owner-password.hash";
+  };
+}

@@ -12,16 +12,10 @@
 
 !/.config/
 /.config/*
-!/.config/git/
-/.config/git/*
-!/.config/git/config
 !/.config/yadm/
 /.config/yadm/*
 !/.config/yadm/config
 !/.config/yadm/bootstrap
-!/.config/opencode/
-/.config/opencode/*
-!/.config/opencode/opencode.json
 
 !/.local/
 /.local/*

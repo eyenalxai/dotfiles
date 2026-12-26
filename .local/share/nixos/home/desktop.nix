@@ -1,4 +1,4 @@
-{ config, lib, pkgs, osConfig, iyakkiSrc, ... }:
+{ config, lib, pkgs, osConfig, ... }:
 
 let
   wallpaper = ./assets/wallpaper.png;
@@ -6,49 +6,12 @@ let
   loginctl = "${pkgs.systemd}/bin/loginctl";
   hyprlock = "${config.programs.hyprlock.package}/bin/hyprlock";
 
-  hex = pkgs.callPackage ./pkgs/hex { };
-  procheiro = pkgs.callPackage ./pkgs/procheiro { };
-  iyakki = pkgs.callPackage ./pkgs/iyakki { inherit iyakkiSrc; };
-  bun = pkgs.callPackage ./pkgs/bun { };
-  rata = pkgs.callPackage ./pkgs/rata { inherit bun; };
-  opencode = pkgs.callPackage ./pkgs/opencode { };
-  opencode-desktop = pkgs.callPackage ./pkgs/opencode-desktop { inherit opencode; };
-
-  hexWait = pkgs.writeShellApplication {
-    name = "hex-wait-for-session";
-    runtimeInputs = [ pkgs.coreutils ];
-    text = ''
-      for _ in {1..30}; do
-        if [ -n "''${WAYLAND_DISPLAY:-}" ]; then
-          case "$WAYLAND_DISPLAY" in
-            /*) socket="$WAYLAND_DISPLAY" ;;
-            *) socket="''${XDG_RUNTIME_DIR:-/nonexistent}/$WAYLAND_DISPLAY" ;;
-          esac
-          if [ -S "$socket" ]; then
-            exit 0
-          fi
-        fi
-        sleep 1
-      done
-      echo "Hex: no ready Wayland session" >&2
-      exit 1
-    '';
-  };
-
-  blood019 = pkgs.writeShellScriptBin "blood-0.0.19" ''
-    exec ${pkgs.blood_0_0_19}/bin/blood "$@"
-  '';
-
-  bloodDev019 = pkgs.writeShellScriptBin "blood-dev-0.0.19" ''
-    exec ${pkgs.blood_0_0_19}/bin/blood-dev "$@"
-  '';
-
-  hyprpolkitagent = pkgs.writeShellScriptBin "liuchu-hyprpolkitagent" ''
+  hyprpolkitagent = pkgs.writeShellScriptBin "desktop-hyprpolkitagent" ''
     exec ${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent "$@"
   '';
 
   powerMenu = pkgs.writeShellApplication {
-    name = "liuchu-power-menu";
+    name = "desktop-power-menu";
     runtimeInputs = [
       pkgs.fuzzel
       pkgs.hyprlock
@@ -68,7 +31,7 @@ let
   };
 
   screenshot = pkgs.writeShellApplication {
-    name = "liuchu-screenshot";
+    name = "desktop-screenshot";
     runtimeInputs = [
       pkgs.grim
       pkgs.slurp
@@ -86,37 +49,17 @@ let
   };
 in
 {
-  home.username = "gec";
-  home.homeDirectory = "/home/gec";
-  home.stateVersion = "26.11";
-
   home.packages = [
     hyprpolkitagent
     powerMenu
     screenshot
-    opencode-desktop
-    bun
-    rata
-    pkgs.telegram-desktop
-    (pkgs.callPackage ./pkgs/helium-browser { })
-    pkgs.yadm
-    pkgs.git
-    pkgs.gnupg
-    pkgs.libsecret
     pkgs.nautilus
-    pkgs.blood
-    pkgs.blood.lld
-    blood019
-    bloodDev019
-    hex
-    procheiro
-    iyakki
-    pkgs.gh
+    pkgs.telegram-desktop
   ];
 
   # Passwordless default keyring so the Secret Service is unlocked
   # automatically under greetd autologin.
-  home.activation.liuchuDefaultKeyring = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+  home.activation.defaultKeyring = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     keyring_dir="$HOME/.local/share/keyrings"
     if [ ! -f "$keyring_dir/Default_keyring.keyring" ]; then
       mkdir -p "$keyring_dir"
@@ -142,18 +85,8 @@ EOF
     defaultApplications."inode/directory" = [ "org.gnome.Nautilus.desktop" ];
   };
 
-  xdg.enable = true;
-  xdg.userDirs = {
-    enable = true;
-    createDirectories = true;
-  };
   xdg.configFile."hypr/hyprland.lua".source = ./hyprland.lua;
   xdg.configFile."hypr/workspaces.lua".source = ./workspaces.lua;
-
-  programs.bash = {
-    enable = true;
-    enableCompletion = true;
-  };
 
   programs.ghostty = {
     enable = true;
@@ -198,8 +131,8 @@ EOF
 
   programs.quickshell = {
     enable = true;
-    configs."liuchu" = ./quickshell;
-    activeConfig = "liuchu";
+    configs."desktop" = ./quickshell;
+    activeConfig = "desktop";
     systemd.enable = true;
     systemd.target = "graphical-session.target";
   };
@@ -307,7 +240,7 @@ EOF
       ];
       label = [
         {
-          text = "liuchu";
+          text = osConfig.networking.hostName;
           color = "rgb(203, 166, 247)";
           font_size = 28;
           font_family = "Inter";
@@ -367,46 +300,6 @@ EOF
     };
   };
 
-  systemd.user.services.hex = {
-    Unit = {
-      Description = "Hex local voice dictation";
-      After = [ "graphical-session.target" ];
-      PartOf = [ "graphical-session.target" ];
-    };
-    Service = {
-      Type = "notify";
-      NotifyAccess = "main";
-      ExecStartPre = "${hexWait}/bin/hex-wait-for-session";
-      ExecStart = "${hex}/bin/hex service";
-      Environment = [ "HEX_APPLICATION_SUPPORT_DIR=${config.xdg.dataHome}/hex" ];
-      EnvironmentFile = "-${config.xdg.dataHome}/hex/session.env";
-      TimeoutStartSec = 35;
-      Restart = "on-failure";
-      RestartSec = 5;
-      TimeoutStopSec = 30;
-      UMask = "0077";
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-  };
-
-  systemd.user.services.procheiro = {
-    Unit = {
-      Description = "Procheiro clipboard history server";
-      After = [ "graphical-session.target" ];
-      PartOf = [ "graphical-session.target" ];
-    };
-    Service = {
-      Type = "simple";
-      ExecStart = "${procheiro}/bin/procheiro serve";
-      Restart = "on-failure";
-      RestartSec = 1;
-      RuntimeDirectory = "procheiro";
-      RuntimeDirectoryMode = "0700";
-      UMask = "0077";
-    };
-    Install.WantedBy = [ "graphical-session.target" ];
-  };
-
   qt = {
     enable = true;
     platformTheme.name = "xdgdesktopportal";
@@ -437,25 +330,5 @@ EOF
   home.sessionVariables = {
     XCURSOR_THEME = "Adwaita";
     XCURSOR_SIZE = "24";
-    QT_QPA_PLATFORM = "wayland";
-    GDK_BACKEND = "wayland";
-    NIXOS_OZONE_WL = "1";
-    MOZ_ENABLE_WAYLAND = "1";
-    ELECTRON_OZONE_PLATFORM_HINT = "auto";
-    SSH_AUTH_SOCK = "/home/gec/.1password/agent.sock";
   };
-
-  # Start 1Password with the graphical session so its SSH agent socket exists
-  # after login (the nixpkgs package ships no autostart entry).
-  xdg.configFile."autostart/com.onepassword.OnePassword.desktop".text = ''
-    [Desktop Entry]
-    Type=Application
-    Name=1Password
-    Comment=Password manager
-    Exec=/run/current-system/sw/bin/1password --silent
-    Icon=1password
-    Terminal=false
-    StartupNotify=false
-    X-GNOME-Autostart-enabled=true
-  '';
 }

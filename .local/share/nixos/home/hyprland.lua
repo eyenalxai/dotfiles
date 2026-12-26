@@ -1,12 +1,12 @@
--- Hyprland 0.57.2 Lua configuration for liuchu.
+-- Hyprland 0.57.2 Lua configuration for liuchu and aurora.
 
 package.path = package.path .. ";" .. (os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")) .. "/hypr/?.lua"
 
 local terminal = "uwsm app -- ghostty"
 local launcher = "uwsm app -- fuzzel"
 local lockCommand = "hyprlock"
-local powerMenu = "liuchu-power-menu"
-local screenshot = "liuchu-screenshot"
+local powerMenu = "desktop-power-menu"
+local screenshot = "desktop-screenshot"
 local workspaces = require("workspaces")
 
 -------------------
@@ -16,7 +16,7 @@ local workspaces = require("workspaces")
 -- Start the polkit agent inside the compositor session so it inherits
 -- XDG_SESSION_ID and registers for the graphical logind session.
 hl.on("hyprland.start", function()
-    hl.exec_cmd("liuchu-hyprpolkitagent")
+    hl.exec_cmd("desktop-hyprpolkitagent")
 end)
 
 ---------------------

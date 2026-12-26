@@ -401,7 +401,7 @@ ShellRoot {
                     BarButton {
                         glyph: "\uf011"
                         foreground: panel.cPeach
-                        onActivated: Quickshell.execDetached(["liuchu-power-menu"])
+                        onActivated: Quickshell.execDetached(["desktop-power-menu"])
                     }
                 }
             }
@@ -477,7 +477,7 @@ ShellRoot {
             }
 
             FileView {
-                path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/liuchu/monitors/workspaces"
+                path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/desktop/monitors/workspaces"
                 watchChanges: true
                 printErrors: false
                 onFileChanged: reload()

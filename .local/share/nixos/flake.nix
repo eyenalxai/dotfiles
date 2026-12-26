@@ -1,5 +1,5 @@
 {
-  description = "liuchu NixOS graphical workstation";
+  description = "liuchu and aurora NixOS and Home Manager configurations";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-26.11";
@@ -8,6 +8,13 @@
       url = "github:nix-community/home-manager/release-26.11";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    home-manager-unstable = {
+      url = "github:nix-community/home-manager/master";
+      inputs.nixpkgs.follows = "aurora/nixpkgs";
+    };
+
+    aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
 
     blood-nix = {
       url = "github:grisetio/blood-nix/40f6e6e652f96ac43daf1692b8e2359e31df7a5c";
@@ -25,14 +32,18 @@
       self,
       nixpkgs,
       home-manager,
+      home-manager-unstable,
+      aurora,
       blood-nix,
       ...
-    }:
+    }@inputs:
     {
       nixosConfigurations.liuchu = nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
         modules = [
-          ./configuration.nix
+          ./modules/common.nix
+          ./modules/desktop.nix
+          ./hosts/liuchu/configuration.nix
           home-manager.nixosModules.home-manager
           {
             nixpkgs.overlays = [ blood-nix.overlays.default ];
@@ -42,7 +53,35 @@
             home-manager.extraSpecialArgs = {
               iyakkiSrc = self.inputs.iyakki-src;
             };
-            home-manager.users.gec = import ./home.nix;
+            home-manager.users.gec = import ./home/liuchu.nix;
+          }
+        ];
+      };
+
+      nixosConfigurations.aurora = aurora.inputs.nixpkgs.lib.nixosSystem {
+        system = "aarch64-linux";
+        modules = [
+          aurora.inputs.apple-silicon.nixosModules.default
+          aurora.nixosModules.default
+          aurora.nixosModules.image
+          aurora.nixosModules.installed
+          {
+            nixpkgs.overlays = [
+              aurora.inputs.apple-silicon.overlays.default
+              aurora.overlays.default
+            ];
+            nix.registry.nixpkgs.flake = aurora.inputs.nixpkgs.lib.mkDefault aurora.inputs.nixpkgs;
+          }
+          ./modules/common.nix
+          ./modules/desktop.nix
+          ./hosts/aurora/machine.nix
+          ./hosts/aurora/owner.nix
+          home-manager-unstable.nixosModules.home-manager
+          {
+            home-manager.useGlobalPkgs = true;
+            home-manager.useUserPackages = true;
+            home-manager.backupFileExtension = "backup";
+            home-manager.users.gec = import ./home/aurora.nix;
           }
         ];
       };
