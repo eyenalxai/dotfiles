@@ -41,7 +41,7 @@ fi
 if [[ -S "${SSH_AUTH_SOCK:-/home/gec/.1password/agent.sock}" ]]; then
   echo "SSH agent socket: present (${SSH_AUTH_SOCK:-/home/gec/.1password/agent.sock})"
 else
-  echo "SSH agent socket: missing (on liuchu sign in to 1Password and enable the SSH agent; aurora Git/GPG/1Password setup is deferred)"
+  echo "SSH agent socket: missing (sign in to 1Password and enable the SSH agent)"
 fi
 
 if [[ "$(readlink /etc/nixos 2>/dev/null || true)" != "$repo_dir" ]]; then
@@ -52,10 +52,7 @@ fi
 
 echo
 echo "Next steps:"
-echo "  - Review README.md and update hosts/$host/hardware-configuration.nix or machine.nix if this is different hardware."
-if [[ "$host" == "aurora" ]]; then
-  echo "  - aurora currently receives tracked changes from liuchu over SSH; Git/GPG/1Password on aurora are deferred."
-fi
+echo "  - Review hosts/$host configuration if this is different hardware."
+echo "  - Keep /etc/nixos symlinked: sudo ln -sfn $repo_dir /etc/nixos"
 echo "  - Validate: nixos-rebuild build --no-link --flake $flake"
 echo "  - Switch:   sudo nixos-rebuild switch --flake $flake"
-echo "  - Keep /etc/nixos symlinked: sudo ln -sfn $repo_dir /etc/nixos (replace an existing /etc/nixos directory only after moving its files into hosts/aurora)"

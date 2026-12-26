@@ -1,5 +1,11 @@
-# Aurora image machine configuration
-{ ... }: {
+# Aurora host configuration entrypoint. The installer-generated machine.nix
+# holds filesystem identities and profile defaults; keep it unchanged across
+# normal configuration changes and import it alongside the shared modules.
+{ ... }:
+
+{
+  imports = [ ./machine.nix ];
+
   networking.hostName = "aurora";
   aurora.firstboot.passwordHooks = false;
 
