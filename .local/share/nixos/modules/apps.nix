@@ -1,43 +1,10 @@
-{ config, lib, pkgs, ... }:
-
 {
-  imports = [ ./happ-desktop.nix ];
-
-  # Unfree allowlist: only the named proprietary packages.
-  nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) [
-    "1password"
-    "happ-desktop"
+  imports = [
+    ./apps/amnezia-vpn.nix
+    ./apps/gpg.nix
+    ./apps/happ.nix
+    ./apps/nix-ld.nix
+    ./apps/onepassword.nix
+    ./apps/unfree.nix
   ];
-
-  programs.gnupg.agent = {
-    enable = true;
-    # pinentry-gnome3 is built with libsecret: passphrases can be saved to the
-    # unlocked default keyring (pinentry external-cache protocol).
-    pinentryPackage = pkgs.pinentry-gnome3;
-  };
-
-  programs._1password-gui = {
-    enable = true;
-    polkitPolicyOwners = [ "gec" ];
-    # Browser binary names allowed to connect to 1Password (writes
-    # /etc/1password/custom_allowed_browsers, see 1Password docs).
-    customAllowedBrowsers = [ "helium" ];
-  };
-
-  programs.amnezia-vpn = {
-    enable = true;
-    package = pkgs.localPackages.amnezia-vpn;
-  };
-
-  programs.happ.enable = true;
-
-  # Runtime-downloaded CEF browser and Office preview engines used by
-  # OpenCode Desktop need the FHS loader from nix-ld.
-  programs.nix-ld = {
-    enable = true;
-    libraries = pkgs.localPackages.opencode-desktop.passthru.nixLdLibraries;
-  };
-
-  # 1Password runs in the graphical session and owns the SSH agent socket.
-  environment.sessionVariables.SSH_AUTH_SOCK = "/home/gec/.1password/agent.sock";
 }

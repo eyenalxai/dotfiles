@@ -1,4 +1,4 @@
-{ config, lib, pkgs, osConfig, ... }:
+{ config, pkgs, osConfig, ... }:
 
 let
   wallpaper = ../assets/wallpaper.png;

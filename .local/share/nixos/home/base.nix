@@ -1,4 +1,4 @@
-{ config, lib, pkgs, osConfig, ... }:
+{ pkgs, ... }:
 
 {
   home.username = "gec";
