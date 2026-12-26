@@ -27,9 +27,10 @@ ShellRoot {
             property string keyboardLayoutName: ""
             property int keyboardLayoutCount: 0
             property int keyboardLayoutIndex: 0
+            readonly property bool keyboardRussian: keyboardLayoutName.indexOf("Russian") === 0
             readonly property string keyboardBadge: {
                 const name = panel.keyboardLayoutName;
-                if (name.indexOf("Russian") === 0) {
+                if (panel.keyboardRussian) {
                     return "RU";
                 }
                 if (name.indexOf("English") === 0) {
@@ -443,7 +444,7 @@ ShellRoot {
                         label: panel.keyboardBadge
                         maxLabelWidth: 40
                         visible: panel.keyboardLayoutCount > 1
-                        foreground: panel.keyboardLayoutName.length === 0 ? panel.cOverlay : (panel.keyboardLayoutName.indexOf("Russian") === 0 ? panel.cBlue : panel.cText)
+                        foreground: panel.keyboardLayoutName.length === 0 ? panel.cOverlay : (panel.keyboardRussian ? panel.cBlue : panel.cText)
                         onActivated: panel.cycleKeyboardLayout()
                     }
 
