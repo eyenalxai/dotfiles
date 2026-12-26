@@ -48,6 +48,7 @@ in
     monitorScale = 1.6;
     touchpadNaturalScroll = true;
     touchpadScrollFactor = 0.25;
+    touchpadClickfingerBehavior = true;
     brightnessDevice = "apple-panel-bl";
     keyboardKeymap = {
       device = "apple-spi-keyboard";
