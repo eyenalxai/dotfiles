@@ -4,6 +4,12 @@
 !/.gitignore
 !/README.md
 
+!/.agents/
+/.agents/*
+!/.agents/.skill-lock.json
+!/.agents/skills/
+!/.agents/skills/**
+
 !/.config/
 /.config/*
 !/.config/git/

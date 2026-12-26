@@ -146,7 +146,7 @@ stdenv.mkDerivation (finalAttrs: {
     cp -r . $out/opt/helium
 
     makeWrapper $out/opt/helium/helium $out/bin/helium \
-      --prefix LD_LIBRARY_PATH : "$out/opt/helium:${lib.makeLibraryPath [ libGL libva pipewire alsa-lib libpulseaudio vulkan-loader ]}" \
+      --prefix LD_LIBRARY_PATH : "$out/opt/helium:${lib.makeLibraryPath [ libGL libva pipewire alsa-lib libpulseaudio vulkan-loader gtk3 gdk-pixbuf ]}" \
       --prefix PATH : ${lib.makeBinPath [ xdg-utils coreutils ]} \
       --add-flags "--ozone-platform-hint=auto" \
       --add-flags "--enable-features=WaylandWindowDecorations"

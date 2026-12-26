@@ -6,6 +6,14 @@ let
   loginctl = "${pkgs.systemd}/bin/loginctl";
   hyprlock = "${config.programs.hyprlock.package}/bin/hyprlock";
 
+  blood019 = pkgs.writeShellScriptBin "blood-0.0.19" ''
+    exec ${pkgs.blood_0_0_19}/bin/blood "$@"
+  '';
+
+  bloodDev019 = pkgs.writeShellScriptBin "blood-dev-0.0.19" ''
+    exec ${pkgs.blood_0_0_19}/bin/blood-dev "$@"
+  '';
+
   hyprpolkitagent = pkgs.writeShellScriptBin "liuchu-hyprpolkitagent" ''
     exec ${pkgs.hyprpolkitagent}/libexec/hyprpolkitagent "$@"
   '';
@@ -67,6 +75,8 @@ in
     pkgs.nautilus
     pkgs.blood
     pkgs.blood.lld
+    blood019
+    bloodDev019
   ];
 
   # Passwordless default keyring so the Secret Service is unlocked
@@ -284,7 +294,7 @@ EOF
       };
       listener = [
         {
-          timeout = 300;
+          timeout = 1800;
           on-timeout = "${loginctl} lock-session";
         }
         {
@@ -319,6 +329,11 @@ EOF
       package = pkgs.adwaita-icon-theme;
       size = 24;
     };
+  };
+
+  qt = {
+    enable = true;
+    platformTheme.name = "xdgdesktopportal";
   };
 
   home.pointerCursor = {
