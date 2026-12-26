@@ -1,6 +1,7 @@
 -- Hyprland 0.57.2 Lua configuration for liuchu and aurora.
 
 package.path = package.path .. ";" .. (os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")) .. "/hypr/?.lua"
+local host = require("host")
 
 local terminal = "uwsm app -- ghostty"
 local launcher = "uwsm app -- fuzzel"
@@ -27,7 +28,7 @@ hl.monitor({
     output   = "",
     mode     = "preferred",
     position = "auto",
-    scale    = "auto",
+    scale    = host.monitorScale,
 })
 
 -------------------------------
@@ -155,10 +156,18 @@ hl.config({
         sensitivity  = 0,
 
         touchpad = {
-            natural_scroll = false,
+            natural_scroll = host.touchpadNaturalScroll,
+            scroll_factor  = host.touchpadScrollFactor,
         },
     },
 })
+
+if host.keyboardKeymap then
+    hl.device({
+        name    = host.keyboardKeymap.device,
+        kb_file = host.keyboardKeymap.file,
+    })
+end
 
 hl.gesture({
     fingers   = 3,

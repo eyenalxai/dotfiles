@@ -12,6 +12,11 @@
       mouse-hide-while-typing = true;
       confirm-close-surface = false;
       copy-on-select = "clipboard";
+      selection-clear-on-copy = true;
+      keybind = [
+        "performable:ctrl+c=copy_to_clipboard"
+        "ctrl+v=paste_from_clipboard"
+      ];
     };
     themes.catppuccin-mocha = {
       palette = [
