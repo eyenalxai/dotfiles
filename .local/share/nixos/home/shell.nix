@@ -10,7 +10,10 @@
   programs.zsh = {
     enable = true;
     enableCompletion = true;
-    autosuggestion.enable = true;
+    autosuggestion = {
+      enable = true;
+      strategy = [ "history" "completion" ];
+    };
     syntaxHighlighting.enable = true;
     history = {
       extended = true;
@@ -29,16 +32,19 @@
 
   programs.fzf = {
     enable = true;
+    enableBashIntegration = false;
     enableZshIntegration = true;
   };
 
   programs.zoxide = {
     enable = true;
+    enableBashIntegration = false;
     enableZshIntegration = true;
   };
 
   programs.starship = {
     enable = true;
+    enableBashIntegration = false;
     enableZshIntegration = true;
   };
 
