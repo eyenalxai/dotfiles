@@ -16,6 +16,7 @@ in
     pkgs.localPackages.bun
     pkgs.localPackages.rata
     pkgs.localPackages.helium-browser
+    pkgs.google-chrome
     pkgs.blood
     pkgs.blood.lld
     blood019
