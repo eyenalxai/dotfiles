@@ -69,7 +69,4 @@
   };
 
   system.stateVersion = "26.11";
-
-  zramSwap.enable = true;
-  services.btrfs.autoScrub.enable = true;
 }
