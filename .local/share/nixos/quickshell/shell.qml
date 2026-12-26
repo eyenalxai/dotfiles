@@ -1,8 +1,11 @@
+//@ pragma UseQApplication
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Widgets
+import Quickshell.Services.SystemTray
 import Quickshell.Hyprland
 import Quickshell.Bluetooth
 import Quickshell.Io
@@ -196,6 +199,92 @@ ShellRoot {
                 RowLayout {
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                     spacing: 4
+
+                    Row {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
+                        visible: SystemTray.items.values.length > 0
+
+                        Repeater {
+                            model: SystemTray.items
+
+                            Item {
+                                id: trayButton
+                                required property SystemTrayItem modelData
+
+                                readonly property bool hovered: trayMouse.containsMouse
+
+                                width: 26
+                                height: 26
+                                visible: trayButton.modelData.status !== Status.Passive
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 6
+                                    color: trayButton.hovered ? panel.cSurface0 : "transparent"
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: 120 }
+                                    }
+                                }
+
+                                IconImage {
+                                    anchors.centerIn: parent
+                                    implicitSize: 16
+                                    source: trayButton.modelData.icon
+                                }
+
+                                MouseArea {
+                                    id: trayMouse
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+
+                                    onClicked: (event) => {
+                                        const item = trayButton.modelData;
+                                        if (event.button === Qt.LeftButton) {
+                                            if (item.onlyMenu && item.hasMenu) {
+                                                trayMenu.open();
+                                            } else {
+                                                item.activate();
+                                            }
+                                        } else if (event.button === Qt.RightButton) {
+                                            if (item.hasMenu) {
+                                                if (trayMenu.visible) trayMenu.close();
+                                                else trayMenu.open();
+                                            }
+                                        } else if (event.button === Qt.MiddleButton) {
+                                            item.secondaryActivate();
+                                        }
+                                    }
+
+                                    onWheel: (wheel) => {
+                                        trayButton.modelData.scroll(wheel.angleDelta.y, false);
+                                        wheel.accepted = true;
+                                    }
+                                }
+
+                                QsMenuAnchor {
+                                    id: trayMenu
+                                    anchor.item: trayButton
+                                    anchor.edges: Edges.Bottom | Edges.Left
+                                    anchor.gravity: Edges.Bottom | Edges.Right
+                                    anchor.adjustment: PopupAdjustment.FlipX | PopupAdjustment.SlideX
+                                    menu: trayButton.modelData.menu
+                                }
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.preferredWidth: 1
+                        Layout.preferredHeight: 18
+                        Layout.leftMargin: 4
+                        Layout.rightMargin: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        color: panel.cSurface0
+                        visible: SystemTray.items.values.length > 0
+                    }
 
                     BarButton {
                         glyph: "\uf1eb"
