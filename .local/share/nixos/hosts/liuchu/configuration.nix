@@ -24,28 +24,9 @@
   hardware.graphics.enable = true;
   hardware.cpu.amd.updateMicrocode = true;
 
-  # Networking: systemd-networkd + systemd-resolved + iwd, no Wi-Fi GUI.
+  # Networking: systemd-networkd + systemd-resolved + iwd are shared in
+  # modules/system/network.nix; only the host name is host-specific.
   networking.hostName = "liuchu";
-  networking.useNetworkd = true;
-  networking.useDHCP = false;
-  services.resolved.enable = true;
-  systemd.network.wait-online.anyInterface = true;
-
-  systemd.network.networks."10-enp4s0" = {
-    matchConfig.Name = "enp4s0";
-    networkConfig.DHCP = "ipv4";
-    dhcpV4Config.RouteMetric = 100;
-    ipv6AcceptRAConfig.RouteMetric = 100;
-  };
-
-  systemd.network.networks."20-wlan0" = {
-    matchConfig.Type = "wlan";
-    networkConfig.DHCP = "ipv4";
-    dhcpV4Config.RouteMetric = 600;
-    ipv6AcceptRAConfig.RouteMetric = 600;
-  };
-
-  networking.wireless.iwd.enable = true;
 
   # Btrfs mount options (subvol=... comes from hardware-configuration.nix).
   fileSystems."/".options = [ "compress=zstd" "noatime" ];
