@@ -54,12 +54,16 @@ in
     };
   };
 
-  # Keep the built-in microphone as the default source and keep Bluetooth
-  # audio in high-quality stereo instead of switching to hands-free.
+  # Keep the built-in microphone as the default source (the Aurora mic chain
+  # gives sgv2.mic.j313 priority.session 2005, while Bluetooth inputs are
+  # lowered below it) and keep Bluetooth audio in high-quality stereo.
   xdg.configFile."wireplumber/wireplumber.conf.d/99-aurora-audio.conf".text = ''
     wireplumber.settings = {
       bluetooth.autoswitch-to-headset-profile = false
       bluetooth.use-persistent-storage = false
+      bluetooth.profile-preference = "quality"
+      device.restore-profile = false
+      node.restore-default-targets = false
     }
     monitor.bluez.rules = [
       {
