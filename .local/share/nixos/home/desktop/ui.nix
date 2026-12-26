@@ -3,7 +3,24 @@
 {
   xdg.mimeApps = {
     enable = true;
-    defaultApplications."inode/directory" = [ "org.gnome.Nautilus.desktop" ];
+    defaultApplications = {
+      "inode/directory" = [ "org.gnome.Nautilus.desktop" ];
+      # Helium stays the browser and file-type default while Chrome is also installed.
+      "application/pdf" = [ "helium.desktop" ];
+      "application/rdf+xml" = [ "helium.desktop" ];
+      "application/rss+xml" = [ "helium.desktop" ];
+      "application/xhtml+xml" = [ "helium.desktop" ];
+      "application/xhtml_xml" = [ "helium.desktop" ];
+      "application/xml" = [ "helium.desktop" ];
+      "image/gif" = [ "helium.desktop" ];
+      "image/jpeg" = [ "helium.desktop" ];
+      "image/png" = [ "helium.desktop" ];
+      "image/webp" = [ "helium.desktop" ];
+      "text/html" = [ "helium.desktop" ];
+      "text/xml" = [ "helium.desktop" ];
+      "x-scheme-handler/http" = [ "helium.desktop" ];
+      "x-scheme-handler/https" = [ "helium.desktop" ];
+    };
   };
 
   programs.fuzzel = {
