@@ -45,14 +45,14 @@ Shared modules must evaluate under both pins. Host differences belong in the hos
 
 Runtime state and secrets stay ignored: `service.json`, Nix access tokens, GitHub CLI auth, VPN and Happ data, GPG private material, keyrings, 1Password and browser profiles, shell history, backups, and generated `result` symlinks.
 
-Both hosts install the same app set: 1Password, OpenCode Desktop (with bundled CLI), Bun, rata, Helium, Hex, Happ, AmneziaVPN, Blood tooling, iyakki, procheiro, Telegram, Nautilus and the desktop utilities. Prebuilt packages select their x86_64 or aarch64 release artifact; Bun, Helium, Hex and Happ have arm64 builds, and Blood supports aarch64-linux. The flake input `iyakki-src` points to the private `eyenalxai/iyakki` repository (tag `v0.1.0`); on liuchu it is fetched with existing GitHub credentials, and on aurora it is copied into the Nix store from liuchu until aurora has its own GitHub credentials. Signing in to 1Password on aurora, restoring the GPG secret key, and giving aurora its own Git credentials remain manual follow-ups; the 1Password package, autostart entry, SSH agent environment and GnuPG agent are shared.
+Both hosts install the same app set: 1Password, OpenCode Desktop (with bundled CLI), Bun, rata, Helium, Hex, Happ, AmneziaVPN, Blood tooling, iyakki, procheiro, Telegram, Nautilus and the desktop utilities. Prebuilt packages select their x86_64 or aarch64 release artifact; Bun, Helium, Hex and Happ have arm64 builds, and Blood supports aarch64-linux. The flake input `iyakki-src` points to the private `eyenalxai/iyakki` repository (tag `v0.1.0`); on liuchu it is fetched with existing GitHub credentials, and on aurora its source is copied into the Nix store from liuchu because the flake's HTTPS fetcher has no GitHub token there yet (aurora's Git-over-SSH access uses the 1Password agent). Both hosts sign in to 1Password manually, enable its SSH agent, and restore the GPG secret key separately; the 1Password package, autostart entry, SSH agent environment, GnuPG agent and Git configuration are shared.
 
 ## aurora specifics
 
 - `aurora` keeps `aurora.desktop = "minimal"` and adds the shared Hyprland + UWSM + `greetd` autologin stack from `modules/desktop.nix`. Aurora's overlay patches Hyprland for Apple display formats, and its `gpu-ready` service gates `greetd` until the GPU render node is ready.
 - `hosts/aurora/owner.nix` points `aurora.update.flake` at `/home/gec/.local/share/nixos#aurora`, so `sudo aurora-update` updates and switches this consumer flake.
 - SSH is declarative: `aurora.openssh.startAtBoot = true` enables `sshd` at boot and opens TCP 22, `modules/common.nix` disables password and keyboard-interactive authentication, and only the 1Password `SSH Personal` public key is authorized for `gec`. The user password hash stays outside the Nix store at `/var/lib/aurora/owner-password.hash`.
-- Changes are currently authored, signed and pushed from `liuchu`, then deployed to `aurora` over SSH from `liuchu`. The shared app module installs 1Password, AmneziaVPN, Happ, OpenCode Desktop, Bun, rata, Helium, Hex, Blood tooling, iyakki and procheiro on both hosts; signing in to 1Password on aurora and the GPG secret key restore remain manual follow-ups.
+- Both hosts can fetch and push the repository over SSH through the 1Password agent and sign commits with the GPG key once its passphrase is entered. The shared app module installs 1Password, AmneziaVPN, Happ, OpenCode Desktop, Bun, rata, Helium, Hex, Blood tooling, iyakki and procheiro on both hosts; 1Password sign-in and SSH agent enablement remain manual on a fresh install.
 
 ## Commit identity and signing
 
@@ -69,7 +69,7 @@ Home Manager generates `~/.config/git/config` from `home/common.nix`:
   defaultBranch = main
 ```
 
-The signing key fingerprint is public. The GPG secret key for `62D6F8BFF51C0DA9` and its passphrase are not in this repository. Restore the secret key separately before signing or decrypting; on liuchu it is present and its passphrase can be cached in the passwordless default keyring. All commits are made and pushed from `liuchu`. Verify a commit signature with:
+The signing key fingerprint is public. The GPG secret key for `62D6F8BFF51C0DA9` and its passphrase are not in this repository. Restore the secret key separately before signing or decrypting; it is present on both hosts, and its passphrase can be cached in the passwordless default keyring after the first prompt. Verify a commit signature with:
 
 ```sh
 yadm log --show-signature -1
@@ -98,7 +98,7 @@ For `liuchu`:
 
 1. Install NixOS 26.11 x86_64 with the disk layout expected by `hosts/liuchu/hardware-configuration.nix`: LUKS mapping `cryptroot`, Btrfs subvolumes `@`, `@home`, `@nix`, `@var`, `@snapshots`, and a vfat `/boot` ESP. Create user `gec` with `wheel` and set its password separately; password hashes are not stored in this flake.
 2. On different hardware or recreated filesystems, regenerate the hardware module (`nixos-generate-config`) and merge it into `hosts/liuchu/hardware-configuration.nix`, keeping the `cryptroot` mapping and subvolume names.
-3. Sign in to the 1Password desktop app and unlock it. Confirm the SSH agent is enabled; `SSH Dotfiles` is registered as a write-enabled deploy key on the repository, and the tracked configuration exports `SSH_AUTH_SOCK=/home/gec/.1password/agent.sock` and autostarts 1Password in the graphical session on both hosts.
+3. Sign in to the 1Password desktop app and unlock it. Enable **Settings → Developer → Use SSH agent**; `SSH Dotfiles` is registered as a write-enabled deploy key on the repository, and the tracked configuration exports `SSH_AUTH_SOCK=/home/gec/.1password/agent.sock` and autostarts 1Password in the graphical session on both hosts.
 4. Obtain the repository over SSH on a system that has Git credentials (liuchu):
 
    ```sh
@@ -112,7 +112,7 @@ For `liuchu`:
 5. Verify the GPG secret key is present (`gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9`); restore it from its separate backup if needed.
 6. Make `/etc/nixos` point at the repository (`sudo rm -rf /etc/nixos && sudo ln -sfn /home/gec/.local/share/nixos /etc/nixos`), then validate and switch as above. Reboot when convenient so greetd, UWSM, LUKS, and systemd-boot state are fresh.
 
-For `aurora`, use the Aurora installer and keep the generated `machine.nix` and owner password flow; the tracked files are `hosts/aurora/machine.nix` (Aurora image layout, initial state version, desktop profile) and `hosts/aurora/owner.nix` (hostname, user password file reference, SSH boot settings, update flake path). After install, place the tracked flake at `/home/gec/.local/share/nixos`, make `/etc/nixos` a symlink to it, and switch with `#aurora`. Until aurora has its own GitHub credentials and GPG key, deploy tracked files and yadm history from liuchu over SSH; the private `iyakki-src` source must be present in aurora's Nix store (copied from liuchu) and 1Password sign-in on aurora remains manual.
+For `aurora`, use the Aurora installer and keep the generated `machine.nix` and owner password flow; the tracked files are `hosts/aurora/machine.nix` (Aurora image layout, initial state version, desktop profile) and `hosts/aurora/owner.nix` (hostname, user password file reference, SSH boot settings, update flake path). After install, place the tracked flake at `/home/gec/.local/share/nixos` (clone directly or copy tracked files and yadm history from liuchu over SSH), make `/etc/nixos` a symlink to it, and switch with `#aurora`. Sign in to 1Password and enable the SSH agent for Git access; restore the GPG secret key separately for signing. The private `iyakki-src` source must be present in aurora's Nix store (copied from liuchu) or fetched with GitHub HTTPS credentials.
 
 ## Encryption when needed
 
@@ -144,17 +144,16 @@ test -L /etc/nixos && readlink /etc/nixos
 echo "$SSH_AUTH_SOCK"      # /home/gec/.1password/agent.sock
 cat /etc/1password/custom_allowed_browsers    # should contain helium
 ls -l "$HOME/.local/share/keyrings/Default_keyring.keyring"
-gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9   # aurora key restore is a follow-up
-```
-
-Liuchu-specific checks:
-
-```sh
+gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9
 SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh-add -l
 SSH_AUTH_SOCK="$HOME/.1password/agent.sock" ssh -T git@github.com   # exits 1 on success
 git ls-remote git@github.com:eyenalxai/dotfiles.git HEAD
+```
+
+Signing history check:
+
+```sh
 yadm log --show-signature -1
-gpg --list-secret-keys --keyid-format long 62D6F8BFF51C0DA9
 ```
 
 Aurora SSH checks from liuchu (key login uses the `SSH Personal` key from 1Password; password login must fail):
@@ -165,4 +164,4 @@ ssh -o PreferredAuthentications=password -o PubkeyAuthentication=no -o BatchMode
 ssh gec@192.168.1.134 'systemctl is-enabled sshd; sudo sshd -T | grep -iE "^(passwordauthentication|kbdinteractiveauthentication)"'
 ```
 
-1Password still needs manual GUI setup on each fresh machine: sign in and unlock, enable **Settings → Browser → Connect with 1Password in the browser**, install the 1Password extension in Helium from the Chrome Web Store, and enable **Integrate this extension with the 1Password desktop app** in the extension settings. `programs._1password-gui.customAllowedBrowsers = [ "helium" ]` writes `/etc/1password/custom_allowed_browsers`; 1Password creates native messaging manifests at runtime. Helium is not an officially tested 1Password browser, so treat that integration as working but best-effort. Aurora also still needs the GPG secret key restored and its own Git auth checked after 1Password sign-in.
+1Password still needs manual GUI setup on each fresh machine: sign in and unlock, enable **Settings → Developer → Use SSH agent**, enable **Settings → Browser → Connect with 1Password in the browser**, install the 1Password extension in Helium from the Chrome Web Store, and enable **Integrate this extension with the 1Password desktop app** in the extension settings. `programs._1password-gui.customAllowedBrowsers = [ "helium" ]` writes `/etc/1password/custom_allowed_browsers`; 1Password creates native messaging manifests at runtime. Helium is not an officially tested 1Password browser, so treat that integration as working but best-effort. Restore the GPG secret key separately on each fresh machine; the first signing or decryption prompts for its passphrase.
