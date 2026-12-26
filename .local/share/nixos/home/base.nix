@@ -16,6 +16,9 @@
   xdg.userDirs = {
     enable = true;
     createDirectories = true;
+    extraConfig = {
+      SCREENSHOTS = "$HOME/Pictures/Screenshots";
+    };
   };
   xdg.configFile."opencode/opencode.json".source = ./opencode.json;
 

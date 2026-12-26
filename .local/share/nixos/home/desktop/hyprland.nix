@@ -32,19 +32,9 @@ let
 
   screenshot = pkgs.writeShellApplication {
     name = "desktop-screenshot";
-    runtimeInputs = [
-      pkgs.grim
-      pkgs.slurp
-      pkgs.wl-clipboard
-      pkgs.libnotify
-    ];
+    runtimeInputs = [ pkgs.grimblast ];
     text = ''
-      geometry="$(slurp)" || exit 0
-      if [ -z "$geometry" ]; then
-        exit 0
-      fi
-      grim -g "$geometry" - | wl-copy
-      notify-send "Screenshot" "Selection copied to clipboard"
+      exec grimblast --notify copysave area
     '';
   };
 in
