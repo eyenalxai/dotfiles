@@ -10,6 +10,9 @@
   programs.zsh = {
     enable = true;
     enableCompletion = true;
+    shellAliases = {
+      npx = "bunx";
+    };
     autosuggestion = {
       enable = true;
       strategy = [ "history" "completion" ];
