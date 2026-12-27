@@ -2,13 +2,11 @@
 final: _prev:
 let
   blood = final.callPackage ./blood { };
-  blood_0_0_19 = final.callPackage ./blood { version = "0.0.19"; };
 in
 {
   localPackages = {
     amnezia-vpn = final.callPackage ./amnezia-vpn { };
     blood = blood;
-    blood_0_0_19 = blood_0_0_19;
     bun = final.callPackage ./bun { };
     geist-font = final.callPackage ./geist-font { };
     geist-mono-nerdfont = final.callPackage ./geist-mono-nerdfont { };
