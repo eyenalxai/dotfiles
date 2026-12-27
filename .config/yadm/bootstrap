@@ -61,22 +61,31 @@ else
 fi
 
 if [[ -d "$secrets_dir" ]]; then
-  missing=()
+  archived_missing=()
+  for f in \
+    shared/gec-password.hash \
+    shared/nix-access-tokens.conf; do
+    [[ -e "$secrets_dir/$f" ]] || archived_missing+=("$f")
+  done
+  if [[ ${#archived_missing[@]} -eq 0 ]]; then
+    echo "Archived secrets: decrypted (both expected files present under $secrets_dir)"
+  else
+    echo "Archived secrets: incomplete (${#archived_missing[@]} expected files missing under $secrets_dir)"
+  fi
+  external_missing=()
   for f in \
     shared/iwd-home-network.psk \
-    shared/gec-password.hash \
-    shared/nix-access-tokens.conf \
     apps/AmneziaVPN.conf \
     apps/Happ.conf \
     apps/Happ-subs.db \
     apps/opencode-config-service.json \
     apps/opencode-state-service.json; do
-    [[ -e "$secrets_dir/$f" ]] || missing+=("$f")
+    [[ -e "$secrets_dir/$f" ]] || external_missing+=("$f")
   done
-  if [[ ${#missing[@]} -eq 0 ]]; then
-    echo "Local secrets: complete (all expected files present under $secrets_dir)"
+  if [[ ${#external_missing[@]} -eq 0 ]]; then
+    echo "External secrets: complete (all expected files present under $secrets_dir)"
   else
-    echo "Local secrets: incomplete (${#missing[@]} expected files missing under $secrets_dir)"
+    echo "External secrets: incomplete (${#external_missing[@]} expected files missing under $secrets_dir; restore separately)"
   fi
   if [[ -n "$(find "$secrets_dir" -mindepth 1 \( -type d ! -perm 0700 -o -type f ! -perm 0600 \) 2>/dev/null)" ]]; then
     echo "Secrets permissions: repair needed (expected dirs 0700, files 0600)"
@@ -84,7 +93,8 @@ if [[ -d "$secrets_dir" ]]; then
     echo "Secrets permissions: ok (dirs 0700, files 0600)"
   fi
 else
-  echo "Secrets: not decrypted (missing $secrets_dir)"
+  echo "Archived secrets: not decrypted (missing $secrets_dir)"
+  echo "External secrets: not provisioned (missing $secrets_dir)"
 fi
 
 if command -v systemctl >/dev/null 2>&1; then
@@ -121,11 +131,18 @@ cat <<EOF
      apps/opencode-config-service.json  -> ~/.config/opencode/service.json
      apps/opencode-state-service.json   -> ~/.local/state/opencode/service.json
    Permission repair (never print contents):
-     chmod 700 ~/.local/share/secrets ~/.local/share/secrets/shared
+     find ~/.local/share/secrets -type d -exec chmod 700 {} +
      find ~/.local/share/secrets -type f -exec chmod 600 {} +
    Restore the Nix access token on a fresh machine:
      install -d -m 700 ~/.config/nix
      install -m 600 ~/.local/share/secrets/shared/nix-access-tokens.conf ~/.config/nix/nix.conf
+   If non-archived app secrets were restored into ~/.local/share/secrets/apps from backup, install them:
+     install -d -m 700 ~/.config/AmneziaVPN.ORG ~/.config/Happ ~/.config/opencode ~/.local/state/opencode
+     install -m 600 ~/.local/share/secrets/apps/AmneziaVPN.conf ~/.config/AmneziaVPN.ORG/AmneziaVPN.conf
+     install -m 600 ~/.local/share/secrets/apps/Happ.conf ~/.config/Happ.conf
+     install -m 600 ~/.local/share/secrets/apps/Happ-subs.db ~/.config/Happ/subs.db
+     install -m 600 ~/.local/share/secrets/apps/opencode-config-service.json ~/.config/opencode/service.json
+     install -m 600 ~/.local/share/secrets/apps/opencode-state-service.json ~/.local/state/opencode/service.json
    The Nix access token must be restored before evaluating the flake on a fresh machine so the private iyakki-src input can be fetched. Plaintext secrets stay outside /home/gec/.local/share/nixos so they never enter the Nix store.
 
 3. Root-only secret delivery:
