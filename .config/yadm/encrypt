@@ -1,3 +1,2 @@
 .local/share/secrets/shared/gec-password.hash
-.local/share/secrets/shared/nix-access-tokens.conf
 .config/opencode/skills

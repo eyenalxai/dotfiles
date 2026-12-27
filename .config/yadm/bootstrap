@@ -79,10 +79,10 @@ fi
 
 if [[ -d "$secrets_dir" ]]; then
   report_missing_files "Archived secrets" "$secrets_dir" \
-    shared/gec-password.hash \
-    shared/nix-access-tokens.conf
+    shared/gec-password.hash
   report_missing_files "External secrets" "$secrets_dir" \
     shared/iwd-home-network.psk \
+    shared/nix-access-tokens.conf \
     apps/AmneziaVPN.conf \
     apps/Happ.conf \
     apps/Happ-subs.db \
@@ -116,7 +116,7 @@ cat <<EOF
 1. Manual prerequisites (external, never stored in Git):
    - Restore GPG secret key 62D6F8BFF51C0DA9 from its separate backup and unlock its passphrase.
    - Keep LUKS/SEP recovery material, 1Password account/vault contents, browser profiles, and user files separately.
-   - Keep Wi-Fi PSK, AmneziaVPN/Happ configs, and OpenCode service files separately; they are not stored in the encrypted yadm archive.
+   - Keep Wi-Fi PSK, Nix access tokens, AmneziaVPN/Happ configs, and OpenCode service files separately; they are not stored in the encrypted yadm archive.
    - Sign in to 1Password, enable its SSH agent, and make the SSH Personal key available. If 1Password is not installed yet, install it separately or copy this repository from the other machine first.
    - Clone the repository into the yadm worktree at /home/gec:
        yadm clone git@github.com:eyenalxai/dotfiles.git
@@ -131,9 +131,9 @@ cat <<EOF
    Archived plaintext files:
      .config/opencode/skills/...  OpenCode skills (47 directories, 105 files) -> ~/.config/opencode/skills
      .local/share/secrets/shared/gec-password.hash  salted password hash for user gec
-     .local/share/secrets/shared/nix-access-tokens.conf  ~/.config/nix/nix.conf access-tokens for the private iyakki-src input
    Not archived (plaintext copies live under ~/.local/share/secrets; restore separately or provision fresh):
      shared/iwd-home-network.psk        Home Network iwd profile (AutoConnect + Passphrase)
+     shared/nix-access-tokens.conf      -> ~/.config/nix/nix.conf access-tokens for the private iyakki-src input
      apps/AmneziaVPN.conf               -> ~/.config/AmneziaVPN.ORG/AmneziaVPN.conf
      apps/Happ.conf, apps/Happ-subs.db  -> ~/.config/Happ.conf and ~/.config/Happ/subs.db
      apps/opencode-config-service.json  -> ~/.config/opencode/service.json
@@ -141,11 +141,9 @@ cat <<EOF
    Permission repair (never print contents):
      find ~/.local/share/secrets -type d -exec chmod 700 {} +
      find ~/.local/share/secrets -type f -exec chmod 600 {} +
-   Restore the Nix access token on a fresh machine:
-     install -d -m 700 ~/.config/nix
+   After restoring the non-archived files under ~/.local/share/secrets from backup or provisioning them fresh, install the user-config files:
+     install -d -m 700 ~/.config/nix ~/.config/AmneziaVPN.ORG ~/.config/Happ ~/.config/opencode ~/.local/state/opencode
      install -m 600 ~/.local/share/secrets/shared/nix-access-tokens.conf ~/.config/nix/nix.conf
-   If non-archived app secrets were restored into ~/.local/share/secrets/apps from backup, install them:
-     install -d -m 700 ~/.config/AmneziaVPN.ORG ~/.config/Happ ~/.config/opencode ~/.local/state/opencode
      install -m 600 ~/.local/share/secrets/apps/AmneziaVPN.conf ~/.config/AmneziaVPN.ORG/AmneziaVPN.conf
      install -m 600 ~/.local/share/secrets/apps/Happ.conf ~/.config/Happ.conf
      install -m 600 ~/.local/share/secrets/apps/Happ-subs.db ~/.config/Happ/subs.db
@@ -184,10 +182,10 @@ case "$host" in
      - Boot a current NixOS installer; do not alter nvme0n1p1 or sda.
      - Create the LUKS container on the target partition (nvme0n1p3 in the tracked layout), open it as cryptroot, format Btrfs, and create subvolumes @, @home, @nix, @var, @snapshots.
      - Format nvme0n1p2 as vfat with label NIXBOOT, then mount @ at /mnt, @home at /mnt/home, @nix at /mnt/nix, @var at /mnt/var, @snapshots at /mnt/.snapshots, and nvme0n1p2 at /mnt/boot.
-     - Stage the yadm worktree in the target home at /mnt/home/gec (clone with the 1Password SSH key after restoring the GPG key/agent in the installer, or copy from backup/USB), so the flake is at /mnt/home/gec/.local/share/nixos and the encrypted archive is at /mnt/home/gec/.local/share/yadm/archive; restore ~/.config/nix/nix.conf access tokens if the private iyakki-src input is not already in the store; create /mnt/etc/nixos as a symlink to /home/gec/.local/share/nixos.
+     - Stage the yadm worktree in the target home at /mnt/home/gec (clone with the 1Password SSH key after restoring the GPG key/agent in the installer, or copy from backup/USB), so the flake is at /mnt/home/gec/.local/share/nixos and the encrypted archive is at /mnt/home/gec/.local/share/yadm/archive; provision the non-archived ~/.config/nix/nix.conf access tokens if the private iyakki-src input is not already in the store; create /mnt/etc/nixos as a symlink to /home/gec/.local/share/nixos.
      - hosts/liuchu/hardware-configuration.nix is the explicit tracked disk identity and matches this layout. If the disk is recreated with different UUIDs, reconcile its cryptroot LUKS UUID and /boot UUID before installing; keep the rest of the hardware config.
      - Run nixos-install --flake /mnt/home/gec/.local/share/nixos#liuchu --root /mnt. Activation creates user gec with the declared wheel, video, render, audio, input, bluetooth groups, and nixos-install populates systemd-boot on the mounted NIXBOOT ESP with the tracked Windows 11 entry.
-     - Decrypt archived files from the staged yadm archive (OpenCode skills, password hash, and Nix access tokens; provision the non-archived Wi-Fi PSK and app configs separately), ensure /mnt/home/gec is owned by gec, and install /mnt/var/lib/gec-password.hash as 0600 root from the decrypted hash (or let gec-secrets do it after boot). To set the password before first login, run inside the target:
+     - Decrypt archived files from the staged yadm archive (OpenCode skills and password hash; provision the non-archived Wi-Fi PSK, Nix access tokens, and app configs separately), ensure /mnt/home/gec is owned by gec, and install /mnt/var/lib/gec-password.hash as 0600 root from the decrypted hash (or let gec-secrets do it after boot). To set the password before first login, run inside the target:
          sudo nixos-enter --root /mnt
          { printf 'gec:'; cat /var/lib/gec-password.hash; printf '\n'; } | chpasswd -e
      - Reboot, then re-verify the Windows entry with bootctl/efibootmgr (update boot.loader.systemd-boot.windows."11".efiDeviceHandle if Windows is no longer HD0b) and verify LUKS unlock, zram, Btrfs scrub, systemd-networkd + iwd + systemd-resolved, and the Windows menu entry.
@@ -204,7 +202,7 @@ EOF
        efiUUID  1F0F-7CA6
    Reinstall sequence:
      - Boot the Aurora Installer and choose the minimal desktop profile; complete firstboot/rekey and store the LUKS recovery key/SEP material externally.
-     - Boot the installed system, create/keep user gec with wheel, video, render, audio, input, bluetooth; restore the GPG key and sign in to 1Password; clone the repository, decrypt archived files, restore the Nix access token, and supply non-archived Wi-Fi and app secrets separately.
+     - Boot the installed system, create/keep user gec with wheel, video, render, audio, input, bluetooth; restore the GPG key and sign in to 1Password; clone the repository, decrypt archived files, and supply the non-archived Nix access token, Wi-Fi, and app secrets separately.
      - Compare the installer-generated /etc/nixos/machine.nix with hosts/aurora/machine.nix. Update only aurora.imageLayout rootUUID, bootUUID, and efiUUID if the install produced different UUIDs; keep aurora.desktop="minimal" and stateVersion in machine.nix. Do not add a generated hardware-configuration.nix alongside the Aurora image layout module.
      - Replace /etc/nixos with the symlink to /home/gec/.local/share/nixos (back up and inspect installer files first if needed), build/switch #aurora, apply the saved password hash once if the installer password differs, and reboot.
    - The MacBook cannot reach cache.nixos.org: fetch needed aarch64 paths on liuchu and copy them with nix copy --to ssh-ng://gec@192.168.1.134 <paths>, or use a local mirror, then verify the build on aurora before switching.
