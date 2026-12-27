@@ -27,6 +27,11 @@
   # Networking is shared in modules/system/network.nix; only the host name is set here.
   networking.hostName = "liuchu";
 
+  # OpenCode managed service listens on all interfaces after `opencode service set
+  # hostname 0.0.0.0`. Open its default TCP port generically so no LAN interface
+  # names or addresses are committed.
+  networking.firewall.allowedTCPPorts = [ 49374 ];
+
   # Btrfs mount options (subvol=... comes from hardware-configuration.nix).
   fileSystems."/".options = [ "compress=zstd" "noatime" ];
   fileSystems."/home".options = [ "compress=zstd" "noatime" ];
