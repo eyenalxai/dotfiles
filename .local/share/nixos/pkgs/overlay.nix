@@ -16,13 +16,13 @@ in
     helium-browser = final.callPackage ./helium-browser { };
     hex = final.callPackage ./hex { };
     iyakki = final.callPackage ./iyakki {
-      inherit iyakkiSrc blood_0_0_19;
+      inherit iyakkiSrc blood;
     };
     opencode = final.callPackage ./opencode { };
     opencode-desktop = final.callPackage ./opencode-desktop {
       inherit (final.localPackages) opencode;
     };
-    procheiro = final.callPackage ./procheiro { inherit blood_0_0_19; };
+    procheiro = final.callPackage ./procheiro { inherit blood; };
     rata = final.callPackage ./rata {
       inherit (final.localPackages) bun;
     };

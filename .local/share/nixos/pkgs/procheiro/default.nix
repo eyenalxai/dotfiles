@@ -5,7 +5,7 @@
   fetchurl,
   autoPatchelfHook,
   cacert,
-  blood_0_0_19,
+  blood,
   writeShellScriptBin,
   wgpu-native,
   vulkan-loader,
@@ -19,12 +19,12 @@
 
 let
   src = fetchurl {
-    url = "https://github.com/eyenalxai/procheiro/archive/refs/tags/v0.2.0.tar.gz";
-    hash = "sha256-QCgttEmiMboyKmqNVOkTskCLbLFurEn/lB3231QHwL4=";
+    url = "https://github.com/eyenalxai/procheiro/archive/cc712b3580f64e4ff626c0475811ee1aef423e49.tar.gz";
+    hash = "sha256-RbbMQQrKYCIkHTJaKIEV/lWbkVZJB6fJSB5165ln0Yw=";
   };
 
   wgpuCC = writeShellScriptBin "wgpu-cc" ''
-    exec ${blood_0_0_19.cc}/bin/clang \
+    exec ${blood.cc}/bin/clang \
       -DUI_LINUX_HAS_SHELL=1 -DUI_LINUX_HAS_TEXT=1 -DUI_LINUX_HAS_WGPU=1 \
       -isystem ${lib.getDev wgpu-native}/include \
       -isystem ${lib.getDev freetype}/include/freetype2 \
@@ -38,21 +38,6 @@ let
       "$@"
   '';
 
-  bloodSource = stdenvNoCC.mkDerivation {
-    pname = "blood-source-c6c40ac";
-    version = "0.0.19";
-    src = fetchurl {
-      url = "https://github.com/anomalyco/blood/archive/c6c40ac9fc8c09987c90d1bf3676a7407b7cc3ef.tar.gz";
-      hash = "sha256-tTiiSiLqgOioB4k9GsG7pCjOkWIFGEOeuj8Al2tSAIY=";
-    };
-    dontBuild = true;
-    dontFixup = true;
-    installPhase = ''
-      mkdir -p "$out"
-      cp -r . "$out/"
-    '';
-  };
-
   deps = stdenvNoCC.mkDerivation {
     pname = "procheiro-blood-deps";
     version = "0.2.0";
@@ -62,12 +47,12 @@ let
     outputHashMode = "recursive";
     outputHash =
       {
-        x86_64-linux = "sha256-ghmOy2YVzwrvcBq0HSaPyR89Ja27GHcdR9lUXuLVnDU=";
-        aarch64-linux = "sha256-PK6gmFnk58yfLUweVGxQeoqEg8vvo7FgUCDOu6rXbgE=";
+        x86_64-linux = "sha256-YtSmf3VmljTMg2UHRD2bqnqmc5Wh26lRb9MjexOEWw4=";
+        aarch64-linux = "sha256-MEcv5SGuo0NcmmtW41mN1k4GvGquYYdD6cCHJSA1bQM=";
       }
       .${stdenvNoCC.hostPlatform.system}
       or (throw "procheiro: unsupported system ${stdenvNoCC.hostPlatform.system}");
-    nativeBuildInputs = [ blood_0_0_19 ];
+    nativeBuildInputs = [ blood ];
     env = {
       BLOOD_TOOLCHAIN = "local";
     };
@@ -94,7 +79,7 @@ stdenv.mkDerivation {
   version = "0.2.0";
   inherit src;
   nativeBuildInputs = [
-    blood_0_0_19
+    blood
     autoPatchelfHook
   ];
   buildInputs = [
@@ -110,7 +95,7 @@ stdenv.mkDerivation {
   env = {
     BLOOD_TOOLCHAIN = "local";
     BLOOD_OFFLINE = "1";
-    BLOOD_SRC = "${bloodSource}";
+    BLOOD_SRC = "${blood.source}";
     BLOOD_CC = "${wgpuCC}/bin/wgpu-cc";
     PROCHEIRO_BUILD_TMP = "$TMPDIR";
   };

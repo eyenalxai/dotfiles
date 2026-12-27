@@ -151,17 +151,17 @@
     "iyakki-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798106920,
-        "narHash": "sha256-M3ihsAOqsgN+zOJRRDrldky1DXqS6zJWVkro1xhM5Gw=",
+        "lastModified": 1798357326,
+        "narHash": "sha256-bMaabpgiiquao1Ir4Vmrm+2rHY4aLrQTeGjjUQqNPXk=",
         "owner": "eyenalxai",
         "repo": "iyakki",
-        "rev": "2303cc0107ec7da234efa6c9f30fe327581ccd0e",
+        "rev": "ede7675f4550b092f03f6b312be85a6632b630b0",
         "type": "github"
       },
       "original": {
         "owner": "eyenalxai",
-        "ref": "v0.1.0",
         "repo": "iyakki",
+        "rev": "ede7675f4550b092f03f6b312be85a6632b630b0",
         "type": "github"
       }
     },
