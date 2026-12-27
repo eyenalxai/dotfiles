@@ -218,8 +218,7 @@ hl.bind(mainMod .. " + V", hl.dsp.layout("togglesplit"))
 
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(screenshot))
 hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("procheiro"))
-hl.bind("End", hl.dsp.global("anomaly.hex:dictation"))
-hl.bind("F10", hl.dsp.global("anomaly.hex:paste-last"))
+hl.bind(mainMod .. " + S", hl.dsp.global("anomaly.hex:dictation"))
 hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd(lockCommand))
 hl.bind(mainMod .. " + ALT + P", hl.dsp.exec_cmd(powerMenu))
 
