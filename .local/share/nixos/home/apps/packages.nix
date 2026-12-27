@@ -15,5 +15,6 @@
     pkgs.localPackages.hex
     pkgs.localPackages.procheiro
     pkgs.localPackages.iyakki
+    pkgs.python3
   ];
 }
