@@ -59,6 +59,10 @@ in
           type = lib.types.bool;
           default = false;
         };
+        touchpadTapToClick = lib.mkOption {
+          type = lib.types.bool;
+          default = true;
+        };
         keyboardKeymap = lib.mkOption {
           type = lib.types.nullOr (lib.types.submodule {
             options = {
