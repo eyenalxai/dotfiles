@@ -17,7 +17,7 @@
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
 
     blood-nix = {
-      url = "github:grisetio/blood-nix/40f6e6e652f96ac43daf1692b8e2359e31df7a5c";
+      url = "github:grisetio/blood-nix/57c3a3ced87622d27cf8a864cbf43902edcd36b0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
