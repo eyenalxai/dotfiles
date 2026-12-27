@@ -2,11 +2,11 @@
 
 let
   blood019 = pkgs.writeShellScriptBin "blood-0.0.19" ''
-    exec ${pkgs.blood_0_0_19}/bin/blood "$@"
+    exec ${pkgs.localPackages.blood_0_0_19}/bin/blood "$@"
   '';
 
   bloodDev019 = pkgs.writeShellScriptBin "blood-dev-0.0.19" ''
-    exec ${pkgs.blood_0_0_19}/bin/blood-dev "$@"
+    exec ${pkgs.localPackages.blood_0_0_19}/bin/blood-dev "$@"
   '';
 in
 {
@@ -17,8 +17,8 @@ in
     pkgs.localPackages.rata
     pkgs.localPackages.helium-browser
     pkgs.google-chrome
-    pkgs.blood
-    pkgs.blood.lld
+    pkgs.localPackages.blood
+    pkgs.localPackages.blood.lld
     blood019
     bloodDev019
     pkgs.localPackages.hex

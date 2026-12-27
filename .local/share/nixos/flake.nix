@@ -16,11 +16,6 @@
 
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
 
-    blood-nix = {
-      url = "github:grisetio/blood-nix/57c3a3ced87622d27cf8a864cbf43902edcd36b0";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-
     iyakki-src = {
       url = "github:eyenalxai/iyakki/v0.1.0";
       flake = false;
@@ -34,7 +29,6 @@
       home-manager,
       home-manager-unstable,
       aurora,
-      blood-nix,
       ...
     }:
     let
@@ -52,10 +46,7 @@
           ./hosts/liuchu/configuration.nix
           home-manager.nixosModules.home-manager
           {
-            nixpkgs.overlays = [
-              blood-nix.overlays.default
-              localPackagesOverlay
-            ];
+            nixpkgs.overlays = [ localPackagesOverlay ];
             home-manager.useGlobalPkgs = true;
             home-manager.useUserPackages = true;
             home-manager.backupFileExtension = "backup";
@@ -75,7 +66,6 @@
             nixpkgs.overlays = [
               aurora.inputs.apple-silicon.overlays.default
               aurora.overlays.default
-              blood-nix.overlays.default
               localPackagesOverlay
             ];
             nix.registry.nixpkgs.flake = aurora.inputs.nixpkgs.lib.mkDefault aurora.inputs.nixpkgs;

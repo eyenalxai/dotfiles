@@ -44,27 +44,6 @@
         "type": "github"
       }
     },
-    "blood-nix": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
-      "locked": {
-        "lastModified": 1798317588,
-        "narHash": "sha256-yKGHwfAtg4+3jA3icQUKK/0+Y4U72A2MZr6OiSrmquc=",
-        "owner": "grisetio",
-        "repo": "blood-nix",
-        "rev": "57c3a3ced87622d27cf8a864cbf43902edcd36b0",
-        "type": "github"
-      },
-      "original": {
-        "owner": "grisetio",
-        "repo": "blood-nix",
-        "rev": "57c3a3ced87622d27cf8a864cbf43902edcd36b0",
-        "type": "github"
-      }
-    },
     "flake-compat": {
       "locked": {
         "lastModified": 1761640442,
@@ -268,7 +247,6 @@
     "root": {
       "inputs": {
         "aurora": "aurora",
-        "blood-nix": "blood-nix",
         "home-manager": "home-manager",
         "home-manager-unstable": "home-manager-unstable",
         "iyakki-src": "iyakki-src",
