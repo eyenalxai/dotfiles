@@ -78,10 +78,9 @@ else
 fi
 
 if [[ -d "$secrets_dir" ]]; then
-  report_missing_files "Archived secrets" "$secrets_dir" \
-    shared/gec-password.hash
   report_missing_files "External secrets" "$secrets_dir" \
     shared/iwd-home-network.psk \
+    shared/gec-password.hash \
     shared/nix-access-tokens.conf \
     apps/AmneziaVPN.conf \
     apps/Happ.conf \
@@ -94,7 +93,6 @@ if [[ -d "$secrets_dir" ]]; then
     echo "Secrets permissions: ok (dirs 0700, files 0600)"
   fi
 else
-  echo "Archived secrets: not decrypted (missing $secrets_dir)"
   echo "External secrets: not provisioned (missing $secrets_dir)"
 fi
 
@@ -116,7 +114,7 @@ cat <<EOF
 1. Manual prerequisites (external, never stored in Git):
    - Restore GPG secret key 62D6F8BFF51C0DA9 from its separate backup and unlock its passphrase.
    - Keep LUKS/SEP recovery material, 1Password account/vault contents, browser profiles, and user files separately.
-   - Keep Wi-Fi PSK, Nix access tokens, AmneziaVPN/Happ configs, and OpenCode service files separately; they are not stored in the encrypted yadm archive.
+   - Keep the user password hash, Wi-Fi PSK, Nix access tokens, AmneziaVPN/Happ configs, and OpenCode service files separately; they are not stored in the encrypted yadm archive.
    - Sign in to 1Password, enable its SSH agent, and make the SSH Personal key available. If 1Password is not installed yet, install it separately or copy this repository from the other machine first.
    - Clone the repository into the yadm worktree at /home/gec:
        yadm clone git@github.com:eyenalxai/dotfiles.git
@@ -130,9 +128,9 @@ cat <<EOF
      yadm perms
    Archived plaintext files:
      .config/opencode/skills/...  OpenCode skills (47 directories, 105 files) -> ~/.config/opencode/skills
-     .local/share/secrets/shared/gec-password.hash  salted password hash for user gec
    Not archived (plaintext copies live under ~/.local/share/secrets; restore separately or provision fresh):
      shared/iwd-home-network.psk        Home Network iwd profile (AutoConnect + Passphrase)
+     shared/gec-password.hash           salted password hash for user gec
      shared/nix-access-tokens.conf      -> ~/.config/nix/nix.conf access-tokens for the private iyakki-src input
      apps/AmneziaVPN.conf               -> ~/.config/AmneziaVPN.ORG/AmneziaVPN.conf
      apps/Happ.conf, apps/Happ-subs.db  -> ~/.config/Happ.conf and ~/.config/Happ/subs.db
@@ -153,8 +151,8 @@ cat <<EOF
 
 3. Root-only secret delivery:
    - gec-secrets.service (root oneshot) runs after /home is mounted and before iwd.service.
-   - It installs /var/lib/iwd/Home Network.psk (root:root 0600, /var/lib/iwd 0700) and /var/lib/gec-password.hash (root:root 0600), and exits 0 with a warning if the source is not present yet. The password hash comes from the archive; the Wi-Fi PSK is not archived and must be placed at ~/.local/share/secrets/shared/iwd-home-network.psk (0600) separately.
-   - After decrypting or provisioning secrets, run: sudo systemctl restart gec-secrets (or reboot). iwd checks its profile directory for updates; do not restart iwd over live Wi-Fi unless safe.
+   - It installs /var/lib/iwd/Home Network.psk (root:root 0600, /var/lib/iwd 0700) and /var/lib/gec-password.hash (root:root 0600), and exits 0 with a warning if the source is not present yet. Neither source is archived; place them at ~/.local/share/secrets/shared/iwd-home-network.psk and ~/.local/share/secrets/shared/gec-password.hash (0600) separately.
+   - After provisioning secrets, run: sudo systemctl restart gec-secrets (or reboot). iwd checks its profile directory for updates; do not restart iwd over live Wi-Fi unless safe.
    - Verify metadata without printing contents:
        sudo stat -c '%a %U:%G %n' "/var/lib/iwd/Home Network.psk" /var/lib/gec-password.hash
    - Networking on both hosts is systemd-networkd + iwd + systemd-resolved, with no NetworkManager or wpa_supplicant. Shared networkd units are 10-ethernet (Type=ether, DHCP metric 100) and 20-wlan (Type=wlan, DHCP metric 600), global DHCP is off, and wait-online is enabled for any interface. The iwd profile installed above is the shared Wi-Fi credential; keep it root-only and never print it. Amnezia VPN's amn0 interface is not a managed physical link.
@@ -185,7 +183,7 @@ case "$host" in
      - Stage the yadm worktree in the target home at /mnt/home/gec (clone with the 1Password SSH key after restoring the GPG key/agent in the installer, or copy from backup/USB), so the flake is at /mnt/home/gec/.local/share/nixos and the encrypted archive is at /mnt/home/gec/.local/share/yadm/archive; provision the non-archived ~/.config/nix/nix.conf access tokens if the private iyakki-src input is not already in the store; create /mnt/etc/nixos as a symlink to /home/gec/.local/share/nixos.
      - hosts/liuchu/hardware-configuration.nix is the explicit tracked disk identity and matches this layout. If the disk is recreated with different UUIDs, reconcile its cryptroot LUKS UUID and /boot UUID before installing; keep the rest of the hardware config.
      - Run nixos-install --flake /mnt/home/gec/.local/share/nixos#liuchu --root /mnt. Activation creates user gec with the declared wheel, video, render, audio, input, bluetooth groups, and nixos-install populates systemd-boot on the mounted NIXBOOT ESP with the tracked Windows 11 entry.
-     - Decrypt archived files from the staged yadm archive (OpenCode skills and password hash; provision the non-archived Wi-Fi PSK, Nix access tokens, and app configs separately), ensure /mnt/home/gec is owned by gec, and install /mnt/var/lib/gec-password.hash as 0600 root from the decrypted hash (or let gec-secrets do it after boot). To set the password before first login, run inside the target:
+     - Decrypt archived files from the staged yadm archive (OpenCode skills; provision the non-archived password hash, Wi-Fi PSK, Nix access tokens, and app configs separately), ensure /mnt/home/gec is owned by gec, and install /mnt/var/lib/gec-password.hash as 0600 root from the provisioned hash (or let gec-secrets do it after boot). To set the password before first login, run inside the target:
          sudo nixos-enter --root /mnt
          { printf 'gec:'; cat /var/lib/gec-password.hash; printf '\n'; } | chpasswd -e
      - Reboot, then re-verify the Windows entry with bootctl/efibootmgr (update boot.loader.systemd-boot.windows."11".efiDeviceHandle if Windows is no longer HD0b) and verify LUKS unlock, zram, Btrfs scrub, systemd-networkd + iwd + systemd-resolved, and the Windows menu entry.
@@ -202,9 +200,9 @@ EOF
        efiUUID  1F0F-7CA6
    Reinstall sequence:
      - Boot the Aurora Installer and choose the minimal desktop profile; complete firstboot/rekey and store the LUKS recovery key/SEP material externally.
-     - Boot the installed system, create/keep user gec with wheel, video, render, audio, input, bluetooth; restore the GPG key and sign in to 1Password; clone the repository, decrypt archived files, and supply the non-archived Nix access token, Wi-Fi, and app secrets separately.
+     - Boot the installed system, create/keep user gec with wheel, video, render, audio, input, bluetooth; restore the GPG key and sign in to 1Password; clone the repository, decrypt archived files, and supply the non-archived password hash, Nix access token, Wi-Fi, and app secrets separately.
      - Compare the installer-generated /etc/nixos/machine.nix with hosts/aurora/machine.nix. Update only aurora.imageLayout rootUUID, bootUUID, and efiUUID if the install produced different UUIDs; keep aurora.desktop="minimal" and stateVersion in machine.nix. Do not add a generated hardware-configuration.nix alongside the Aurora image layout module.
-     - Replace /etc/nixos with the symlink to /home/gec/.local/share/nixos (back up and inspect installer files first if needed), build/switch #aurora, apply the saved password hash once if the installer password differs, and reboot.
+     - Replace /etc/nixos with the symlink to /home/gec/.local/share/nixos (back up and inspect installer files first if needed), build/switch #aurora, apply the separately provisioned password hash once if the installer password differs, and reboot.
    - The MacBook cannot reach cache.nixos.org: fetch needed aarch64 paths on liuchu and copy them with nix copy --to ssh-ng://gec@192.168.1.134 <paths>, or use a local mirror, then verify the build on aurora before switching.
    - Required Apple hardware support stays inherited (hardware.asahi, linux-aurora kernel, SEP/Touch ID/fprintd, firstboot/Stage 1 payloads, power/lid/sleep defaults, display/audio/keyboard/trackpad/wireless hardware support). Non-shared extras Flatpak, FEX guest Mesa, macOS Bluetooth sync, and macOS Wi-Fi firmware sync are explicitly disabled in hosts/aurora/configuration.nix.
    - Before secrets are decrypted on a fresh install, use wired networking, the installer's network setup, or copy files over SSH/USB; after decrypt and provisioning the non-archived Wi-Fi PSK, gec-secrets installs the shared Home Network iwd profile and the shared systemd-networkd + iwd + systemd-resolved stack connects automatically, with NetworkManager, wpa_supplicant, and macOS Wi-Fi sync disabled. Aurora hardware-bound state (Stage 1/ESP payloads, Touch ID/SEP enrollment, LUKS keys, firstboot state) stays installer/hardware managed and external.
