@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 let
   networkStatus = pkgs.writeShellApplication {
@@ -79,19 +79,39 @@ let
       printf 'wifi\t%s\t%s\n' "$chosen_dev" "$label"
     '';
   };
+
+  quickshellConfig = pkgs.runCommand "quickshell-desktop-config" { } ''
+    mkdir -p "$out"
+    cp -r --no-preserve=mode ${../quickshell}/. "$out"/
+    cat > "$out/HostConfig.qml" <<'HOST_CONFIG_EOF'
+    import QtQuick
+
+    QtObject {
+        readonly property bool showBattery: ${lib.boolToString config.desktop.quickshell.showBattery};
+    }
+    HOST_CONFIG_EOF
+  '';
 in
 {
-  home.packages = [ networkStatus ];
-
-  programs.quickshell = {
-    enable = true;
-    configs."desktop" = ../quickshell;
-    activeConfig = "desktop";
-    systemd.enable = true;
-    systemd.target = "graphical-session.target";
+  options.desktop.quickshell.showBattery = lib.mkOption {
+    type = lib.types.bool;
+    default = false;
+    description = "Whether to show the battery indicator in the Quickshell desktop bar.";
   };
 
-  # Stop Quickshell with the graphical session so logout cannot turn a
-  # missing WAYLAND_DISPLAY into a failed restart loop.
-  systemd.user.services.quickshell.Unit.PartOf = [ "graphical-session.target" ];
+  config = {
+    home.packages = [ networkStatus ];
+
+    programs.quickshell = {
+      enable = true;
+      configs."desktop" = quickshellConfig;
+      activeConfig = "desktop";
+      systemd.enable = true;
+      systemd.target = "graphical-session.target";
+    };
+
+    # Stop Quickshell with the graphical session so logout cannot turn a
+    # missing WAYLAND_DISPLAY into a failed restart loop.
+    systemd.user.services.quickshell.Unit.PartOf = [ "graphical-session.target" ];
+  };
 }

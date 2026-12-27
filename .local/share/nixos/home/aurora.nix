@@ -44,6 +44,8 @@ in
     ./apps.nix
   ];
 
+  desktop.quickshell.showBattery = true;
+
   desktop.hyprland.host = {
     monitorScale = 1.6;
     touchpadNaturalScroll = true;

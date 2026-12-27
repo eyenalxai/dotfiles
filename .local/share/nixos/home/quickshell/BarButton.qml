@@ -9,6 +9,7 @@ Rectangle {
     property color foreground: "#cdd6f4"
     property bool active: false
     property int maxLabelWidth: 160
+    property bool interactive: true
 
     signal activated()
     signal secondaryActivated()
@@ -59,6 +60,7 @@ Rectangle {
     MouseArea {
         id: mouseArea
         anchors.fill: parent
+        enabled: root.interactive
         hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
 

@@ -6,11 +6,60 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Widgets
 import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
 import Quickshell.Hyprland
 import Quickshell.Bluetooth
 import Quickshell.Io
+import "BatteryLogic.js" as BatteryLogic
 
 ShellRoot {
+    id: root
+
+    readonly property bool batteryEnabled: hostConfig.showBattery
+    readonly property var batteryDevice: root.batteryEnabled ? UPower.displayDevice : null
+    readonly property bool batteryPresent: root.batteryDevice !== null
+        && root.batteryDevice.ready
+        && root.batteryDevice.isLaptopBattery
+        && root.batteryDevice.isPresent
+    readonly property real batteryLevel: root.batteryPresent ? root.batteryDevice.percentage : 0
+    readonly property int batteryState: root.batteryPresent ? root.batteryDevice.state : -1
+    readonly property bool batteryCharging: root.batteryPresent && (
+        root.batteryState === UPowerDeviceState.Charging
+        || root.batteryState === UPowerDeviceState.PendingCharge
+        || root.batteryState === UPowerDeviceState.FullyCharged
+    )
+    readonly property bool batteryLow: root.batteryPresent && BatteryLogic.isLow(root.batteryLevel)
+    readonly property bool batteryAlertActive: root.batteryPresent
+        && root.batteryState === UPowerDeviceState.Discharging
+        && BatteryLogic.isLow(root.batteryLevel)
+    readonly property string batteryGlyph: BatteryLogic.glyph(root.batteryLevel, root.batteryCharging)
+
+    function notifyLowBattery() {
+        if (!root.batteryAlertActive) {
+            return;
+        }
+        const percent = BatteryLogic.percentForAlert(root.batteryLevel);
+        Quickshell.execDetached([
+            "notify-send",
+            "--app-name=Quickshell",
+            "Battery low (" + percent + "%)",
+            "Battery is at " + percent + "% while on battery."
+        ]);
+    }
+
+    HostConfig {
+        id: hostConfig
+    }
+
+    Timer {
+        id: batteryAlertTimer
+        interval: 300000
+        repeat: true
+        triggeredOnStart: true
+        running: root.batteryAlertActive
+        onTriggered: root.notifyLowBattery()
+    }
+
     Variants {
         model: Quickshell.screens
 
@@ -441,6 +490,14 @@ ShellRoot {
                                 adapter.enabled = !adapter.enabled;
                             }
                         }
+                    }
+
+                    BarButton {
+                        visible: root.batteryPresent
+                        glyph: root.batteryGlyph
+                        foreground: root.batteryLow ? panel.cRed : (root.batteryCharging ? panel.cBlue : panel.cText)
+                        interactive: false
+                        Layout.preferredWidth: 30
                     }
 
                     BarButton {
