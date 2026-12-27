@@ -22,6 +22,22 @@
   };
   xdg.configFile."opencode/opencode.json".source = ./opencode.json;
 
+  programs.ssh = {
+    enable = true;
+    enableDefaultConfig = false;
+    settings = {
+      "*" = {
+        IdentityAgent = "~/.1password/agent.sock";
+      };
+      "github.com" = {
+        User = "git";
+      };
+      "gitlab.com" = {
+        User = "git";
+      };
+    };
+  };
+
   programs.git = {
     enable = true;
     settings = {
