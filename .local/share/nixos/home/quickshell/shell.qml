@@ -23,11 +23,8 @@ ShellRoot {
         && root.batteryDevice.isPresent
     readonly property real batteryLevel: root.batteryPresent ? root.batteryDevice.percentage : 0
     readonly property int batteryState: root.batteryPresent ? root.batteryDevice.state : -1
-    readonly property bool batteryCharging: root.batteryPresent && (
-        root.batteryState === UPowerDeviceState.Charging
-        || root.batteryState === UPowerDeviceState.PendingCharge
-        || root.batteryState === UPowerDeviceState.FullyCharged
-    )
+    readonly property bool batteryCharging: root.batteryPresent
+        && root.batteryState === UPowerDeviceState.Charging
     readonly property bool batteryLow: root.batteryPresent && BatteryLogic.isLow(root.batteryLevel)
     readonly property bool batteryAlertActive: root.batteryLow
         && root.batteryState === UPowerDeviceState.Discharging

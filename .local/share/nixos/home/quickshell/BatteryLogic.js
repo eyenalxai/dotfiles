@@ -42,11 +42,10 @@ function glyph(level, charging) {
     if (fraction >= 1) {
         return charging ? "\u{f0085}" : "\u{f0079}";
     }
-    const percent = Math.round(fraction * 100);
-    if (percent < 5) {
+    if (fraction < 0.05) {
         return charging ? "\u{f089f}" : "\u{f008e}";
     }
-    const bucket = Math.min(90, 10 * Math.round(percent / 10));
+    const bucket = Math.min(90, 10 * Math.round(fraction * 10));
     return charging ? CHARGING_GLYPHS[bucket] : DISCHARGE_GLYPHS[bucket];
 }
 

@@ -32,13 +32,16 @@ describe("battery level glyph", () => {
     test("discharging uses empty outline below 5%, ten-percent steps, and full only at 100%", () => {
         expect(glyph(0.0, false)).toBe(DISCHARGE[0]);
         expect(glyph(0.04, false)).toBe(DISCHARGE[0]);
+        expect(glyph(0.049, false)).toBe(DISCHARGE[0]);
         expect(glyph(0.05, false)).toBe(DISCHARGE[10]);
         expect(glyph(0.14, false)).toBe(DISCHARGE[10]);
+        expect(glyph(0.146, false)).toBe(DISCHARGE[10]);
         expect(glyph(0.15, false)).toBe(DISCHARGE[20]);
         expect(glyph(0.29, false)).toBe(DISCHARGE[30]);
         expect(glyph(0.30, false)).toBe(DISCHARGE[30]);
         expect(glyph(0.55, false)).toBe(DISCHARGE[60]);
         expect(glyph(0.84, false)).toBe(DISCHARGE[80]);
+        expect(glyph(0.849, false)).toBe(DISCHARGE[80]);
         expect(glyph(0.85, false)).toBe(DISCHARGE[90]);
         expect(glyph(0.99, false)).toBe(DISCHARGE[90]);
         expect(glyph(0.995, false)).toBe(DISCHARGE[90]);
@@ -47,12 +50,14 @@ describe("battery level glyph", () => {
     });
 
     test("charging uses the matching bolt variants and never reports full below 100%", () => {
-        expect(glyph(0.04, true)).toBe(CHARGING[0]);
+        expect(glyph(0.049, true)).toBe(CHARGING[0]);
         expect(glyph(0.05, true)).toBe(CHARGING[10]);
+        expect(glyph(0.146, true)).toBe(CHARGING[10]);
         expect(glyph(0.20, true)).toBe(CHARGING[20]);
         expect(glyph(0.30, true)).toBe(CHARGING[30]);
         expect(glyph(0.50, true)).toBe(CHARGING[50]);
         expect(glyph(0.70, true)).toBe(CHARGING[70]);
+        expect(glyph(0.849, true)).toBe(CHARGING[80]);
         expect(glyph(0.90, true)).toBe(CHARGING[90]);
         expect(glyph(0.99, true)).toBe(CHARGING[90]);
         expect(glyph(0.995, true)).toBe(CHARGING[90]);
