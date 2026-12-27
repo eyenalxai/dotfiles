@@ -18,6 +18,8 @@
       "image/webp" = [ "helium.desktop" ];
       "text/html" = [ "helium.desktop" ];
       "text/xml" = [ "helium.desktop" ];
+      "video/matroska" = [ "org.kde.haruna.desktop" ];
+      "video/x-matroska" = [ "org.kde.haruna.desktop" ];
       "x-scheme-handler/http" = [ "helium.desktop" ];
       "x-scheme-handler/https" = [ "helium.desktop" ];
     };
