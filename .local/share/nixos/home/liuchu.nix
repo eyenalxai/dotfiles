@@ -7,6 +7,8 @@
     ./apps.nix
   ];
 
+  desktop.quickshell.showBattery = false;
+
   desktop.hyprland.host = {
     monitorScale = "auto";
     touchpadNaturalScroll = false;
