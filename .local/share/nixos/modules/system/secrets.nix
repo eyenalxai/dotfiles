@@ -34,7 +34,7 @@ in
   users.users.gec.hashedPasswordFile = "/var/lib/gec-password.hash";
 
   systemd.services.gec-secrets = {
-    description = "Install root-only secrets decrypted from the yadm archive";
+    description = "Install root-only secrets from ~/.local/share/secrets";
     wantedBy = [ "multi-user.target" ];
     unitConfig = {
       RequiresMountsFor = [ "/home/gec" ];
