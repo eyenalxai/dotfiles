@@ -46,6 +46,19 @@
     enable = true;
     enableBashIntegration = false;
     enableZshIntegration = true;
+    settings = {
+      username = {
+        disabled = false;
+        show_always = true;
+        style_root = "bold red";
+        style_user = "bold blue";
+        format = "[$user]($style) at ";
+      };
+      hostname = {
+        disabled = false;
+        ssh_only = false;
+      };
+    };
   };
 
   home.packages = [ pkgs.zsh-completions ];
