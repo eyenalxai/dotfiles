@@ -4,6 +4,7 @@
   stdenvNoCC,
   fetchurl,
   autoPatchelfHook,
+  makeWrapper,
   cacert,
   blood,
   writeShellScriptBin,
@@ -81,6 +82,7 @@ stdenv.mkDerivation {
   nativeBuildInputs = [
     blood
     autoPatchelfHook
+    makeWrapper
   ];
   buildInputs = [
     wgpu-native
@@ -111,7 +113,11 @@ stdenv.mkDerivation {
   '';
   installPhase = ''
     runHook preInstall
-    install -Dm755 "$TMPDIR/procheiro" "$out/bin/procheiro"
+    # wgpu-native dlopens libvulkan.so.1 at runtime; autoPatchelfHook only adds
+    # rpaths for direct DT_NEEDED dependencies, so wrap the binary with the loader.
+    install -Dm755 "$TMPDIR/procheiro" "$out/libexec/procheiro"
+    makeWrapper "$out/libexec/procheiro" "$out/bin/procheiro" \
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ vulkan-loader ]}
     install -Dm644 ${./procheiro.desktop} "$out/share/applications/procheiro.desktop"
     substituteInPlace "$out/share/applications/procheiro.desktop" \
       --replace-fail "TryExec=procheiro" "TryExec=$out/bin/procheiro" \
