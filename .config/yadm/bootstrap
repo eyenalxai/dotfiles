@@ -3,6 +3,7 @@ set -u
 
 repo_dir="$HOME/.local/share/nixos"
 host="$(uname -n)"
+flake="$repo_dir#$host"
 secrets_dir="$HOME/.local/share/secrets"
 skills_dir="$HOME/.config/opencode/skills"
 
@@ -190,7 +191,7 @@ EOF
    - Required Apple hardware support stays inherited (hardware.asahi, linux-aurora kernel, SEP/Touch ID/fprintd, firstboot/Stage 1 payloads, power/lid/sleep defaults, display/audio/keyboard/trackpad/wireless hardware support). Non-shared extras Flatpak, FEX guest Mesa, macOS Bluetooth sync, and macOS Wi-Fi firmware sync are explicitly disabled in hosts/aurora/configuration.nix.
    - Before Wi-Fi is configured on a fresh install, use wired networking, the installer's network setup, or copy files over SSH/USB; after decrypting archived files and connecting to Wi-Fi with iwctl, the shared systemd-networkd + iwd + systemd-resolved stack connects automatically, with NetworkManager, wpa_supplicant, and macOS Wi-Fi sync disabled. Aurora hardware-bound state (Stage 1/ESP payloads, Touch ID/SEP enrollment, LUKS keys, firstboot state) stays installer/hardware managed and external.
    - One-time network cutover from NetworkManager (older generation):
-     - Confirm the existing iwd Wi-Fi profile is present and matches the current Wi-Fi credentials (compare in-process; never print PSKs).
+     - Confirm iwd has a working Wi-Fi profile configured before switching.
      - Pre-copy the required aarch64 closure from liuchu (fetch missing paths from cache.nixos.org on liuchu, then nix copy --to ssh-ng://gec@192.168.1.134 <paths>), and verify the new generation builds on aurora: nixos-rebuild build --no-link --offline --flake /home/gec/.local/share/nixos#aurora.
      - Keep the old NetworkManager keyfile under /etc/NetworkManager/system-connections/ until verification passes.
      - Record the generation and new target, install the tracked helper as root-owned, then arm the root rollback timer before switching:
@@ -211,5 +212,5 @@ echo
 cat <<'EOF'
 5. After switch:
    - A new login or reboot is required before the zsh login shell applies to existing sessions.
-   - Verify Wi-Fi connectivity, user password access, host parity settings, and live network/desktop behavior described in the ticket acceptance checks.
+   - Verify Wi-Fi connectivity, host parity settings, and live network/desktop behavior described in the ticket acceptance checks.
 EOF
