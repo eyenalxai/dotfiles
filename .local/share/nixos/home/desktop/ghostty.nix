@@ -4,7 +4,7 @@
     enableBashIntegration = true;
     settings = {
       theme = "catppuccin-mocha";
-      font-family = "JetBrainsMono Nerd Font";
+      font-family = "GeistMono Nerd Font";
       font-size = 11;
       window-padding-x = 12;
       window-padding-y = 10;

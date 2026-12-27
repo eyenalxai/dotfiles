@@ -37,7 +37,7 @@ Rectangle {
             text: root.glyph
             visible: root.glyph.length > 0
             color: root.foreground
-            font.family: "JetBrainsMono Nerd Font"
+            font.family: "GeistMono Nerd Font"
             font.pixelSize: 15
             Layout.alignment: Qt.AlignVCenter
         }
@@ -47,7 +47,7 @@ Rectangle {
             text: root.label
             visible: root.hasLabel
             color: root.foreground
-            font.family: "Inter"
+            font.family: "GeistMono Nerd Font"
             font.pixelSize: 12
             elide: Text.ElideRight
             maximumLineCount: 1
