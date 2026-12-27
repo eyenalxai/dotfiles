@@ -2,7 +2,7 @@
   lib,
   stdenv,
   autoPatchelfHook,
-  blood_0_0_19,
+  blood,
   writeShellScriptBin,
   iyakkiSrc,
   wgpu-native,
@@ -22,7 +22,7 @@
 
 let
   wgpuCC = writeShellScriptBin "wgpu-cc" ''
-    exec ${blood_0_0_19.cc}/bin/clang \
+    exec ${blood.cc}/bin/clang \
       -DUI_LINUX_HAS_SHELL=1 -DUI_LINUX_HAS_TEXT=1 -DUI_LINUX_HAS_WGPU=1 \
       -isystem ${lib.getDev wgpu-native}/include \
       -isystem ${lib.getDev freetype}/include/freetype2 \
@@ -54,7 +54,7 @@ stdenv.mkDerivation {
 
   dontUnpack = true;
   nativeBuildInputs = [
-    blood_0_0_19
+    blood
     autoPatchelfHook
   ];
   buildInputs = [

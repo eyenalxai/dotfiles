@@ -136,7 +136,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   '';
 
   passthru = {
-    inherit cc unwrapped;
+    inherit cc unwrapped source;
     lld = linker;
   };
 

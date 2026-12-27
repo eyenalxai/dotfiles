@@ -17,7 +17,7 @@
     aurora.url = "github:aurora-silicon/nixos-aurora/channel-testing";
 
     iyakki-src = {
-      url = "github:eyenalxai/iyakki/v0.1.0";
+      url = "github:eyenalxai/iyakki/ede7675f4550b092f03f6b312be85a6632b630b0";
       flake = false;
     };
   };
