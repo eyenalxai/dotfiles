@@ -1,4 +1,4 @@
-{ iyakkiSrc }:
+{ iyakkiSrc, procheiroSrc }:
 final: prev:
 let
   blood = final.callPackage ./blood { };
@@ -30,7 +30,9 @@ in
     opencode-desktop = final.callPackage ./opencode-desktop {
       inherit (final.localPackages) opencode;
     };
-    procheiro = final.callPackage ./procheiro { inherit blood; };
+    procheiro = final.callPackage ./procheiro {
+      inherit blood procheiroSrc;
+    };
     rata = final.callPackage ./rata {
       inherit (final.localPackages) bun;
     };

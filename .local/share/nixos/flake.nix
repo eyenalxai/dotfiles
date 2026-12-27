@@ -20,6 +20,11 @@
       url = "github:eyenalxai/iyakki/ede7675f4550b092f03f6b312be85a6632b630b0";
       flake = false;
     };
+
+    procheiro-src = {
+      url = "github:eyenalxai/procheiro/55d578e1452d3744f87cb1fc6eb1d9869d31bf05";
+      flake = false;
+    };
   };
 
   outputs =
@@ -34,6 +39,7 @@
     let
       localPackagesOverlay = import ./pkgs/overlay.nix {
         iyakkiSrc = self.inputs.iyakki-src;
+        procheiroSrc = self.inputs.procheiro-src;
       };
     in
     {
