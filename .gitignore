@@ -14,7 +14,6 @@
 !/.config/yadm/
 /.config/yadm/*
 !/.config/yadm/config
-!/.config/yadm/bootstrap
 !/.config/yadm/encrypt
 
 !/.local/
