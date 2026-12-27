@@ -163,6 +163,7 @@ hl.config({
             natural_scroll       = host.touchpadNaturalScroll,
             scroll_factor        = host.touchpadScrollFactor,
             clickfinger_behavior = host.touchpadClickfingerBehavior,
+            tap_to_click         = host.touchpadTapToClick,
         },
     },
 })
