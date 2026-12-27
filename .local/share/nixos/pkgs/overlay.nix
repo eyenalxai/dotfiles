@@ -1,9 +1,19 @@
 { iyakkiSrc }:
-final: _prev:
+final: prev:
 let
   blood = final.callPackage ./blood { };
 in
 {
+  wgpu-native = prev.wgpu-native.overrideAttrs (old: {
+    nativeBuildInputs =
+      (old.nativeBuildInputs or [ ])
+      ++ final.lib.optional final.stdenv.hostPlatform.isLinux final.patchelf;
+    postFixup =
+      (old.postFixup or "")
+      + final.lib.optionalString final.stdenv.hostPlatform.isLinux ''
+        patchelf --add-rpath ${final.lib.makeLibraryPath [ final.vulkan-loader ]} $out/lib/libwgpu_native.so
+      '';
+  });
   localPackages = {
     amnezia-vpn = final.callPackage ./amnezia-vpn { };
     blood = blood;
