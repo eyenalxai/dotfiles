@@ -1,4 +1,4 @@
-// Pure battery level helpers shared by the Quickshell bar and unit tests.
+// Pure battery level helpers shared by the Quickshell bar and Bun tests.
 // Quickshell 0.3.2 exposes UPower percentage as a 0..1 fraction.
 
 const LOW_THRESHOLD = 0.30;
@@ -39,10 +39,10 @@ function clampFraction(level) {
 
 function glyph(level, charging) {
     const fraction = clampFraction(level);
-    const percent = Math.round(fraction * 100);
-    if (percent >= 100) {
+    if (fraction >= 1) {
         return charging ? "\u{f0085}" : "\u{f0079}";
     }
+    const percent = Math.round(fraction * 100);
     if (percent < 5) {
         return charging ? "\u{f089f}" : "\u{f008e}";
     }
@@ -56,11 +56,10 @@ function isLow(level) {
 
 function percentForAlert(level) {
     const fraction = clampFraction(level);
+    // The epsilon corrects binary rounding, e.g. 0.29 * 100 = 28.999....
     const floored = Math.floor(fraction * 100 + 1e-9);
-    if (fraction < LOW_THRESHOLD) {
-        return Math.min(29, Math.max(0, floored));
-    }
-    return Math.max(0, Math.min(100, floored));
+    // The largest double below 0.30 floors to 30 after the epsilon; cap it at 29.
+    return fraction < LOW_THRESHOLD ? Math.min(29, floored) : floored;
 }
 
 if (typeof module !== "undefined" && module.exports) {

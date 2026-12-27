@@ -29,9 +29,8 @@ ShellRoot {
         || root.batteryState === UPowerDeviceState.FullyCharged
     )
     readonly property bool batteryLow: root.batteryPresent && BatteryLogic.isLow(root.batteryLevel)
-    readonly property bool batteryAlertActive: root.batteryPresent
+    readonly property bool batteryAlertActive: root.batteryLow
         && root.batteryState === UPowerDeviceState.Discharging
-        && BatteryLogic.isLow(root.batteryLevel)
     readonly property string batteryGlyph: BatteryLogic.glyph(root.batteryLevel, root.batteryCharging)
 
     function notifyLowBattery() {
