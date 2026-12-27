@@ -2,11 +2,11 @@
   lib,
   stdenv,
   stdenvNoCC,
-  fetchurl,
   autoPatchelfHook,
   makeWrapper,
   cacert,
   blood,
+  procheiroSrc,
   writeShellScriptBin,
   wgpu-native,
   vulkan-loader,
@@ -19,10 +19,7 @@
 }:
 
 let
-  src = fetchurl {
-    url = "https://github.com/eyenalxai/procheiro/archive/cc712b3580f64e4ff626c0475811ee1aef423e49.tar.gz";
-    hash = "sha256-RbbMQQrKYCIkHTJaKIEV/lWbkVZJB6fJSB5165ln0Yw=";
-  };
+  src = procheiroSrc;
 
   wgpuCC = writeShellScriptBin "wgpu-cc" ''
     exec ${blood.cc}/bin/clang \
@@ -43,7 +40,7 @@ let
     pname = "procheiro-blood-deps";
     version = "0.2.0";
     inherit src;
-    dontUnpack = false;
+    dontUnpack = true;
     dontFixup = true;
     outputHashMode = "recursive";
     outputHash =
@@ -63,7 +60,10 @@ let
       mkdir -p "$HOME"
       export SSL_CERT_FILE="${cacert}/etc/ssl/certs/ca-bundle.crt"
       export GIT_SSL_CAINFO="$SSL_CERT_FILE"
-      mkdir -p "$out"
+      mkdir -p work "$out"
+      cp -r ${src}/. work/
+      chmod -R u+w work
+      cd work
       BLOOD_PKG_CACHE="$out" blood pkg fetch
       rm -rf "$out/git"
       runHook postBuild
@@ -79,6 +79,7 @@ stdenv.mkDerivation {
   pname = "procheiro";
   version = "0.2.0";
   inherit src;
+  dontUnpack = true;
   nativeBuildInputs = [
     blood
     autoPatchelfHook
@@ -99,16 +100,18 @@ stdenv.mkDerivation {
     BLOOD_OFFLINE = "1";
     BLOOD_SRC = "${blood.source}";
     BLOOD_CC = "${wgpuCC}/bin/wgpu-cc";
-    PROCHEIRO_BUILD_TMP = "$TMPDIR";
   };
   buildPhase = ''
     runHook preBuild
     export HOME="$TMPDIR/home"
     mkdir -p "$HOME"
+    cp -r ${src} "$TMPDIR/source"
+    chmod -R u+w "$TMPDIR/source"
+    cd "$TMPDIR/source"
     cp -r ${deps} "$TMPDIR/blood-deps"
     chmod -R u+w "$TMPDIR/blood-deps"
     export BLOOD_PKG_CACHE="$TMPDIR/blood-deps"
-    bash procheiro/build.sh -o "$TMPDIR/procheiro"
+    PROCHEIRO_BUILD_TMP="$TMPDIR" bash procheiro/build.sh -o "$TMPDIR/procheiro"
     runHook postBuild
   '';
   installPhase = ''
@@ -122,7 +125,7 @@ stdenv.mkDerivation {
     substituteInPlace "$out/share/applications/procheiro.desktop" \
       --replace-fail "TryExec=procheiro" "TryExec=$out/bin/procheiro" \
       --replace-fail "Exec=procheiro" "Exec=$out/bin/procheiro"
-    install -Dm644 README.md "$out/share/doc/procheiro/README.md"
+    install -Dm644 ${src}/README.md "$out/share/doc/procheiro/README.md"
     runHook postInstall
   '';
   meta = {

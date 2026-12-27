@@ -244,13 +244,31 @@
         "type": "github"
       }
     },
+    "procheiro-src": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1798365005,
+        "narHash": "sha256-9RjNUwk+Qc0TSr3hOs/EqTmX5noXfAH5eMtBgilJpfw=",
+        "owner": "eyenalxai",
+        "repo": "procheiro",
+        "rev": "55d578e1452d3744f87cb1fc6eb1d9869d31bf05",
+        "type": "github"
+      },
+      "original": {
+        "owner": "eyenalxai",
+        "repo": "procheiro",
+        "rev": "55d578e1452d3744f87cb1fc6eb1d9869d31bf05",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "aurora": "aurora",
         "home-manager": "home-manager",
         "home-manager-unstable": "home-manager-unstable",
         "iyakki-src": "iyakki-src",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs_2",
+        "procheiro-src": "procheiro-src"
       }
     },
     "systems": {
