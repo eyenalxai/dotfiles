@@ -40,16 +40,46 @@ ShellRoot {
             }
 
             readonly property int workspaceSlots: 10
+            readonly property int workspaceVisibleSlots: 5
             property var workspaceBlocks: ({})
-            readonly property var panelMonitor: Hyprland.monitorFor(panel.modelData)
-            readonly property string panelMonitorName: panel.panelMonitor ? panel.panelMonitor.name : ""
+            readonly property string screenName: panel.modelData && panel.modelData.name ? String(panel.modelData.name) : ""
+            readonly property var panelMonitor: {
+                const monitors = Hyprland.monitors.values;
+                const name = panel.screenName;
+                for (let i = 0; i < monitors.length; ++i) {
+                    if (String(monitors[i].name) === name) {
+                        return monitors[i];
+                    }
+                }
+                return null;
+            }
             readonly property int activeWorkspaceId: panel.panelMonitor && panel.panelMonitor.activeWorkspace ? panel.panelMonitor.activeWorkspace.id : -1
             readonly property int panelBlock: {
-                var block = panel.workspaceBlocks[panel.panelMonitorName];
+                var block = panel.workspaceBlocks[panel.screenName];
                 if (block !== undefined) {
                     return block;
                 }
                 return panel.activeWorkspaceId > 0 ? Math.floor((panel.activeWorkspaceId - 1) / panel.workspaceSlots) : 0;
+            }
+            readonly property var occupiedWorkspaceIds: {
+                const occupied = {};
+                const firstId = panel.panelBlock * panel.workspaceSlots + 1;
+                const lastId = firstId + panel.workspaceSlots - 1;
+                const monitorName = panel.screenName;
+                const workspaces = Hyprland.workspaces.values;
+                for (let i = 0; i < workspaces.length; ++i) {
+                    const workspace = workspaces[i];
+                    if (!workspace || workspace.id < firstId || workspace.id > lastId) {
+                        continue;
+                    }
+                    if (!workspace.monitor || String(workspace.monitor.name) !== monitorName) {
+                        continue;
+                    }
+                    if (workspace.toplevels.values.length > 0) {
+                        occupied[workspace.id] = true;
+                    }
+                }
+                return occupied;
             }
 
             function readWorkspaceBlocks(text) {
@@ -178,7 +208,6 @@ ShellRoot {
                 return panel.btConnected > 0 ? panel.cBlue : panel.cText;
             }
 
-            readonly property int focusedWorkspaceId: Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : 0
             readonly property string activeTitle: Hyprland.activeToplevel && Hyprland.activeToplevel.title ? Hyprland.activeToplevel.title : "Desktop"
 
             screen: modelData
@@ -243,8 +272,11 @@ ShellRoot {
                                 readonly property int slot: wsButton.index + 1
                                 readonly property int wsId: panel.panelBlock * panel.workspaceSlots + wsButton.slot
                                 readonly property bool focused: panel.activeWorkspaceId === wsButton.wsId
+                                readonly property bool occupied: panel.occupiedWorkspaceIds[wsButton.wsId] === true
+                                readonly property bool revealed: wsButton.slot <= panel.workspaceVisibleSlots || wsButton.occupied || wsButton.focused
                                 readonly property bool hovered: wsArea.containsMouse
 
+                                visible: wsButton.revealed
                                 width: 26
                                 height: 26
                                 radius: 6
@@ -257,7 +289,7 @@ ShellRoot {
                                 Text {
                                     anchors.centerIn: parent
                                     text: wsButton.slot === 10 ? "0" : String(wsButton.slot)
-                                    color: wsButton.focused ? panel.cBase : panel.cText
+                                    color: wsButton.focused ? panel.cBase : (wsButton.occupied ? panel.cBlue : panel.cOverlay)
                                     font.family: "GeistMono Nerd Font"
                                     font.pixelSize: 12
                                     font.bold: wsButton.focused
@@ -268,8 +300,8 @@ ShellRoot {
                                     anchors.fill: parent
                                     hoverEnabled: true
                                     onClicked: {
-                                        if (panel.panelMonitorName.length > 0) {
-                                            Hyprland.dispatch('hl.dsp.focus({ monitor = "' + panel.panelMonitorName + '" })');
+                                        if (panel.screenName.length > 0) {
+                                            Hyprland.dispatch('hl.dsp.focus({ monitor = "' + panel.screenName + '" })');
                                         }
                                         Hyprland.dispatch('hl.dsp.focus({ workspace = "' + wsButton.wsId + '" })');
                                     }
