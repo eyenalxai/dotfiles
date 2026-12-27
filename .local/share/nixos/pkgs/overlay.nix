@@ -10,6 +10,8 @@ in
     blood = blood;
     blood_0_0_19 = blood_0_0_19;
     bun = final.callPackage ./bun { };
+    geist-font = final.callPackage ./geist-font { };
+    geist-mono-nerdfont = final.callPackage ./geist-mono-nerdfont { };
     happ-desktop = final.callPackage ./happ-desktop { };
     helium-browser = final.callPackage ./helium-browser { };
     hex = final.callPackage ./hex { };
@@ -24,5 +26,6 @@ in
     rata = final.callPackage ./rata {
       inherit (final.localPackages) bun;
     };
+    tinos = final.callPackage ./tinos { };
   };
 }

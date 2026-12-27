@@ -141,7 +141,7 @@ ShellRoot {
             }
 
             readonly property bool netConnected: netKind === "wired" || netKind === "wifi"
-            readonly property string netGlyph: netKind === "wired" ? "\uf6ff" : "\uf1eb"
+            readonly property string netGlyph: netKind === "wired" ? "\uef09" : "\uf1eb"
 
             readonly property var btAdapter: Bluetooth.defaultAdapter
             readonly property bool btAvailable: btAdapter !== null && btAdapter !== undefined
@@ -258,7 +258,7 @@ ShellRoot {
                                     anchors.centerIn: parent
                                     text: wsButton.slot === 10 ? "0" : String(wsButton.slot)
                                     color: wsButton.focused ? panel.cBase : panel.cText
-                                    font.family: "JetBrainsMono Nerd Font"
+                                    font.family: "GeistMono Nerd Font"
                                     font.pixelSize: 12
                                     font.bold: wsButton.focused
                                 }
@@ -294,7 +294,7 @@ ShellRoot {
                         Layout.alignment: Qt.AlignVCenter
                         text: panel.activeTitle
                         color: panel.cSubtext
-                        font.family: "Inter"
+                        font.family: "GeistMono Nerd Font"
                         font.pixelSize: 12
                         elide: Text.ElideRight
                         maximumLineCount: 1
@@ -466,7 +466,7 @@ ShellRoot {
                         Layout.alignment: Qt.AlignVCenter
                         text: Qt.formatDateTime(clock.date, "HH:mm")
                         color: panel.cText
-                        font.family: "JetBrainsMono Nerd Font"
+                        font.family: "GeistMono Nerd Font"
                         font.pixelSize: 13
                         font.bold: true
                     }
@@ -475,7 +475,7 @@ ShellRoot {
                         Layout.alignment: Qt.AlignVCenter
                         text: Qt.formatDateTime(clock.date, "ddd dd MMM")
                         color: panel.cSubtext
-                        font.family: "Inter"
+                        font.family: "GeistMono Nerd Font"
                         font.pixelSize: 11
                     }
 

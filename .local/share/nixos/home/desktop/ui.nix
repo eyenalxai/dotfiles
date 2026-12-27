@@ -29,7 +29,7 @@
       main = {
         terminal = "ghostty -e {cmd}";
         "launch-prefix" = "uwsm app -- ";
-        font = "JetBrainsMono Nerd Font:size=12";
+        font = "GeistMono Nerd Font:size=12";
         width = 44;
         lines = 10;
         prompt = "> ";
@@ -56,7 +56,7 @@
   services.mako = {
     enable = true;
     settings = {
-      font = "JetBrainsMono Nerd Font 10";
+      font = "GeistMono Nerd Font 10";
       "background-color" = "#1e1e2e";
       "text-color" = "#cdd6f4";
       "border-color" = "#89b4fa";
@@ -80,7 +80,7 @@
     enable = true;
     colorScheme = "dark";
     font = {
-      name = "Inter";
+      name = "Geist";
       size = 11;
     };
     theme = {
@@ -119,8 +119,8 @@
       icon-theme = "Adwaita";
       cursor-theme = "Adwaita";
       cursor-size = 24;
-      font-name = "Inter 11";
-      monospace-font-name = "JetBrainsMono Nerd Font 11";
+      font-name = "Geist 11";
+      monospace-font-name = "GeistMono Nerd Font 11";
       clock-format = "24h";
     };
   };

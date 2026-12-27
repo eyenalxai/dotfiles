@@ -137,6 +137,7 @@ in
           dots_center = true;
           fade_on_empty = false;
           font_color = "rgb(205, 214, 244)";
+          font_family = "Geist";
           inner_color = "rgb(49, 49, 68)";
           outer_color = "rgb(137, 180, 250)";
           outline_thickness = 3;
@@ -149,7 +150,7 @@ in
           text = osConfig.networking.hostName;
           color = "rgb(203, 166, 247)";
           font_size = 28;
-          font_family = "Inter";
+          font_family = "Geist";
           position = "0, 80";
           halign = "center";
           valign = "center";
