@@ -216,6 +216,7 @@ hl.bind(mainMod .. " + CTRL + down",  hl.dsp.window.resize({ x = 0, y = 20, rela
 hl.bind(mainMod .. " + V", hl.dsp.layout("togglesplit"))
 
 hl.bind(mainMod .. " + SHIFT + S", hl.dsp.exec_cmd(screenshot))
+hl.bind(mainMod .. " + SHIFT + X", hl.dsp.exec_cmd("procheiro"))
 hl.bind("End", hl.dsp.global("anomaly.hex:dictation"))
 hl.bind("F10", hl.dsp.global("anomaly.hex:paste-last"))
 hl.bind(mainMod .. " + ALT + L", hl.dsp.exec_cmd(lockCommand))
