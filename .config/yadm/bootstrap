@@ -3,7 +3,6 @@ set -u
 
 repo_dir="$HOME/.local/share/nixos"
 host="$(uname -n)"
-flake="$repo_dir#$host"
 secrets_dir="$HOME/.local/share/secrets"
 skills_dir="$HOME/.config/opencode/skills"
 
@@ -79,8 +78,6 @@ fi
 
 if [[ -d "$secrets_dir" ]]; then
   report_missing_files "External secrets" "$secrets_dir" \
-    shared/iwd-home-network.psk \
-    shared/gec-password.hash \
     shared/nix-access-tokens.conf \
     apps/AmneziaVPN.conf \
     apps/Happ.conf \
@@ -103,10 +100,6 @@ else
   echo "OpenCode skills: missing (expected under $skills_dir)"
 fi
 
-if command -v systemctl >/dev/null 2>&1; then
-  echo "gec-secrets service: active=$(systemctl is-active gec-secrets 2>/dev/null || true) enabled=$(systemctl is-enabled gec-secrets 2>/dev/null || true)"
-fi
-
 echo
 echo "== Reinstall from this repository =="
 cat <<EOF
@@ -114,7 +107,8 @@ cat <<EOF
 1. Manual prerequisites (external, never stored in Git):
    - Restore GPG secret key 62D6F8BFF51C0DA9 from its separate backup and unlock its passphrase.
    - Keep LUKS/SEP recovery material, 1Password account/vault contents, browser profiles, and user files separately.
-   - Keep the user password hash, Wi-Fi PSK, Nix access tokens, AmneziaVPN/Happ configs, and OpenCode service files separately; they are not stored in the encrypted yadm archive.
+   - Keep Nix access tokens, AmneziaVPN/Happ configs, and OpenCode service files separately; they are not stored in the encrypted yadm archive.
+   - Set the gec password with passwd and configure Wi-Fi with iwctl on the host; neither is managed by this repository.
    - Sign in to 1Password, enable its SSH agent, and make the SSH Personal key available. If 1Password is not installed yet, install it separately or copy this repository from the other machine first.
    - Clone the repository into the yadm worktree at /home/gec:
        yadm clone git@github.com:eyenalxai/dotfiles.git
@@ -129,8 +123,6 @@ cat <<EOF
    Archived plaintext files:
      .config/opencode/skills/...  OpenCode skills (47 directories, 105 files) -> ~/.config/opencode/skills
    Not archived (plaintext copies live under ~/.local/share/secrets; restore separately or provision fresh):
-     shared/iwd-home-network.psk        Home Network iwd profile (AutoConnect + Passphrase)
-     shared/gec-password.hash           salted password hash for user gec
      shared/nix-access-tokens.conf      -> ~/.config/nix/nix.conf access-tokens for the private iyakki-src input
      apps/AmneziaVPN.conf               -> ~/.config/AmneziaVPN.ORG/AmneziaVPN.conf
      apps/Happ.conf, apps/Happ-subs.db  -> ~/.config/Happ.conf and ~/.config/Happ/subs.db
@@ -149,23 +141,14 @@ cat <<EOF
      install -m 600 ~/.local/share/secrets/apps/opencode-state-service.json ~/.local/state/opencode/service.json
    The Nix access token must be restored before evaluating the flake on a fresh machine so the private iyakki-src input can be fetched. Plaintext secrets stay outside /home/gec/.local/share/nixos so they never enter the Nix store.
 
-3. Root-only secret delivery:
-   - gec-secrets.service (root oneshot) runs after /home is mounted and before iwd.service.
-   - It installs /var/lib/iwd/Home Network.psk (root:root 0600, /var/lib/iwd 0700) and /var/lib/gec-password.hash (root:root 0600), and exits 0 with a warning if the source is not present yet. Neither source is archived; place them at ~/.local/share/secrets/shared/iwd-home-network.psk and ~/.local/share/secrets/shared/gec-password.hash (0600) separately.
-   - After provisioning secrets, run: sudo systemctl restart gec-secrets (or reboot). iwd checks its profile directory for updates; do not restart iwd over live Wi-Fi unless safe.
-   - Verify metadata without printing contents:
-       sudo stat -c '%a %U:%G %n' "/var/lib/iwd/Home Network.psk" /var/lib/gec-password.hash
-   - Networking on both hosts is systemd-networkd + iwd + systemd-resolved, with no NetworkManager or wpa_supplicant. Shared networkd units are 10-ethernet (Type=ether, DHCP metric 100) and 20-wlan (Type=wlan, DHCP metric 600), global DHCP is off, and wait-online is enabled for any interface. The iwd profile installed above is the shared Wi-Fi credential; keep it root-only and never print it. Amnezia VPN's amn0 interface is not a managed physical link.
-   - users.mutableUsers stays true and both hosts use hashedPasswordFile=/var/lib/gec-password.hash. On a fresh install, once gec-secrets has installed that file and if the installer password differs, apply the saved hash once without printing it:
-       sudo sh -c '{ printf "gec:"; cat /var/lib/gec-password.hash; printf "\n"; } | chpasswd -e'
-
-4. /etc/nixos symlink and build/switch:
+3. /etc/nixos symlink and build/switch:
    - /etc/nixos must be a symlink to /home/gec/.local/share/nixos. If it is a real installer directory, back up and inspect its generated machine.nix/files first, then replace it:
        sudo ln -sfn /home/gec/.local/share/nixos /etc/nixos
    - Validate and switch:
        nixos-rebuild build --no-link --flake /home/gec/.local/share/nixos#$host
        sudo nixos-rebuild switch --flake /home/gec/.local/share/nixos#$host
    - Existing sessions keep their current shell until a new login or reboot.
+   - Networking on both hosts is systemd-networkd + iwd + systemd-resolved, with no NetworkManager or wpa_supplicant. Shared networkd units are 10-ethernet (Type=ether, DHCP metric 100) and 20-wlan (Type=wlan, DHCP metric 600), global DHCP is off, and wait-online is enabled for any interface. Configure the Wi-Fi profile locally with iwctl; iwd manages its profile under /var/lib/iwd. Amnezia VPN's amn0 interface is not a managed physical link.
 EOF
 
 
@@ -173,7 +156,7 @@ case "$host" in
   liuchu)
     cat <<'EOF'
 
-5. Workstation (liuchu) disk, LUKS, Btrfs, and boot layout:
+4. Workstation (liuchu) disk, LUKS, Btrfs, and boot layout:
    Tracked identity: LUKS cryptroot UUID 31d45dcf-2f78-4a9f-a87a-acede7e5f5ed on nvme0n1p3; Btrfs subvolumes @, @home, @nix, @var, @snapshots mounted with compress=zstd,noatime; /boot vfat UUID 1881-4EE0 on nvme0n1p2 (label NIXBOOT); systemd-boot with Windows 11 entry using efiDeviceHandle HD0b; no swap; zram enabled.
    Keep untouched: nvme0n1p1 2G vfat Windows/Limine ESP (UUID E8AC-54FE) and the second SATA disk sda (NTFS); Windows 11 and second-disk contents are out of scope.
    Reinstall sequence:
@@ -183,9 +166,9 @@ case "$host" in
      - Stage the yadm worktree in the target home at /mnt/home/gec (clone with the 1Password SSH key after restoring the GPG key/agent in the installer, or copy from backup/USB), so the flake is at /mnt/home/gec/.local/share/nixos and the encrypted archive is at /mnt/home/gec/.local/share/yadm/archive; provision the non-archived ~/.config/nix/nix.conf access tokens if the private iyakki-src input is not already in the store; create /mnt/etc/nixos as a symlink to /home/gec/.local/share/nixos.
      - hosts/liuchu/hardware-configuration.nix is the explicit tracked disk identity and matches this layout. If the disk is recreated with different UUIDs, reconcile its cryptroot LUKS UUID and /boot UUID before installing; keep the rest of the hardware config.
      - Run nixos-install --flake /mnt/home/gec/.local/share/nixos#liuchu --root /mnt. Activation creates user gec with the declared wheel, video, render, audio, input, bluetooth groups, and nixos-install populates systemd-boot on the mounted NIXBOOT ESP with the tracked Windows 11 entry.
-     - Decrypt archived files from the staged yadm archive (OpenCode skills; provision the non-archived password hash, Wi-Fi PSK, Nix access tokens, and app configs separately), ensure /mnt/home/gec is owned by gec, and install /mnt/var/lib/gec-password.hash as 0600 root from the provisioned hash (or let gec-secrets do it after boot). To set the password before first login, run inside the target:
+     - Decrypt archived files from the staged yadm archive (OpenCode skills; provision the non-archived Nix access tokens and app configs separately) and ensure /mnt/home/gec is owned by gec. Set the gec password once inside the target, then configure Wi-Fi with iwctl after boot:
          sudo nixos-enter --root /mnt
-         { printf 'gec:'; cat /var/lib/gec-password.hash; printf '\n'; } | chpasswd -e
+         passwd gec
      - Reboot, then re-verify the Windows entry with bootctl/efibootmgr (update boot.loader.systemd-boot.windows."11".efiDeviceHandle if Windows is no longer HD0b) and verify LUKS unlock, zram, Btrfs scrub, systemd-networkd + iwd + systemd-resolved, and the Windows menu entry.
    LUKS passphrase/recovery material and user data stay external.
 EOF
@@ -193,21 +176,21 @@ EOF
   aurora)
     cat <<'EOF'
 
-5. MacBook (aurora) installer and machine identity:
+4. MacBook (aurora) installer and machine identity:
    - Disk provisioning is the Aurora Installer minimal profile; Nix cannot partition Apple Silicon disks. The installer-generated hosts/aurora/machine.nix identity currently matches live:
        rootUUID 3e38403c-c023-5cd8-ad8a-2b5201ea9a1e
        bootUUID 8fa8c04c-7c24-55db-bbf5-5b077e43a6a5
        efiUUID  1F0F-7CA6
    Reinstall sequence:
      - Boot the Aurora Installer and choose the minimal desktop profile; complete firstboot/rekey and store the LUKS recovery key/SEP material externally.
-     - Boot the installed system, create/keep user gec with wheel, video, render, audio, input, bluetooth; restore the GPG key and sign in to 1Password; clone the repository, decrypt archived files, and supply the non-archived password hash, Nix access token, Wi-Fi, and app secrets separately.
+     - Boot the installed system, create/keep user gec with wheel, video, render, audio, input, bluetooth; restore the GPG key and sign in to 1Password; clone the repository, decrypt archived files, supply the non-archived Nix access token and app secrets separately, set the gec password with passwd, and configure Wi-Fi with iwctl.
      - Compare the installer-generated /etc/nixos/machine.nix with hosts/aurora/machine.nix. Update only aurora.imageLayout rootUUID, bootUUID, and efiUUID if the install produced different UUIDs; keep aurora.desktop="minimal" and stateVersion in machine.nix. Do not add a generated hardware-configuration.nix alongside the Aurora image layout module.
-     - Replace /etc/nixos with the symlink to /home/gec/.local/share/nixos (back up and inspect installer files first if needed), build/switch #aurora, apply the separately provisioned password hash once if the installer password differs, and reboot.
+     - Replace /etc/nixos with the symlink to /home/gec/.local/share/nixos (back up and inspect installer files first if needed), build/switch #aurora, and reboot.
    - The MacBook cannot reach cache.nixos.org: fetch needed aarch64 paths on liuchu and copy them with nix copy --to ssh-ng://gec@192.168.1.134 <paths>, or use a local mirror, then verify the build on aurora before switching.
    - Required Apple hardware support stays inherited (hardware.asahi, linux-aurora kernel, SEP/Touch ID/fprintd, firstboot/Stage 1 payloads, power/lid/sleep defaults, display/audio/keyboard/trackpad/wireless hardware support). Non-shared extras Flatpak, FEX guest Mesa, macOS Bluetooth sync, and macOS Wi-Fi firmware sync are explicitly disabled in hosts/aurora/configuration.nix.
-   - Before provisioning secrets on a fresh install, use wired networking, the installer's network setup, or copy files over SSH/USB; after decrypting the archive and provisioning the Wi-Fi PSK, gec-secrets installs the shared Home Network iwd profile and the shared systemd-networkd + iwd + systemd-resolved stack connects automatically, with NetworkManager, wpa_supplicant, and macOS Wi-Fi sync disabled. Aurora hardware-bound state (Stage 1/ESP payloads, Touch ID/SEP enrollment, LUKS keys, firstboot state) stays installer/hardware managed and external.
+   - Before Wi-Fi is configured on a fresh install, use wired networking, the installer's network setup, or copy files over SSH/USB; after decrypting archived files and connecting to Wi-Fi with iwctl, the shared systemd-networkd + iwd + systemd-resolved stack connects automatically, with NetworkManager, wpa_supplicant, and macOS Wi-Fi sync disabled. Aurora hardware-bound state (Stage 1/ESP payloads, Touch ID/SEP enrollment, LUKS keys, firstboot state) stays installer/hardware managed and external.
    - One-time network cutover from NetworkManager (older generation):
-     - Confirm /var/lib/iwd/Home Network.psk exists as 0600 root:root and matches the current Wi-Fi credentials (compare in-process; never print PSKs).
+     - Confirm the existing iwd Wi-Fi profile is present and matches the current Wi-Fi credentials (compare in-process; never print PSKs).
      - Pre-copy the required aarch64 closure from liuchu (fetch missing paths from cache.nixos.org on liuchu, then nix copy --to ssh-ng://gec@192.168.1.134 <paths>), and verify the new generation builds on aurora: nixos-rebuild build --no-link --offline --flake /home/gec/.local/share/nixos#aurora.
      - Keep the old NetworkManager keyfile under /etc/NetworkManager/system-connections/ until verification passes.
      - Record the generation and new target, install the tracked helper as root-owned, then arm the root rollback timer before switching:
@@ -216,7 +199,7 @@ EOF
          sudo install -m 0700 -o root -g root /home/gec/.local/share/nixos/scripts/aurora-network-rollback.sh /run/aurora-network-rollback.sh
          sudo systemd-run --unit=aurora-net-rollback --on-active=180s --timer-property=AccuracySec=1s /run/aurora-network-rollback.sh "$new_target" "$prev_gen"
        /run/aurora-network-rollback.sh switches the profile back to the recorded previous generation and runs its switch-to-configuration switch/boot (restoring NetworkManager/wpa_supplicant) if the profile still points at $new_target after 180s and the timer was not cancelled. Allow the switch to finish within that window; re-arm with a longer --on-active if a slow build/activation is expected.
-     - Switch, reconnect over SSH, and verify iwd is connected to Home Network, systemd-networkd and systemd-resolved are active, DNS/internet/git work, and NetworkManager/wpa_supplicant are absent or inactive.
+     - Switch, reconnect over SSH, and verify iwd is connected to Wi-Fi, systemd-networkd and systemd-resolved are active, DNS/internet/git work, and NetworkManager/wpa_supplicant are absent or inactive.
      - Cancel the rollback timer, remove the helper, and remove the old NetworkManager keyfile only after verification:
          sudo systemctl stop aurora-net-rollback.timer aurora-net-rollback.service
          sudo rm -f /run/aurora-network-rollback.sh /etc/NetworkManager/system-connections/aurora-macos-*.nmconnection
@@ -226,7 +209,7 @@ esac
 
 echo
 cat <<'EOF'
-6. After switch:
+5. After switch:
    - A new login or reboot is required before the zsh login shell applies to existing sessions.
-   - Verify root-only secret file permissions, user password access, host parity settings, and live network/desktop behavior described in the ticket acceptance checks.
+   - Verify Wi-Fi connectivity, user password access, host parity settings, and live network/desktop behavior described in the ticket acceptance checks.
 EOF
