@@ -38,7 +38,7 @@ let
 
   deps = stdenvNoCC.mkDerivation {
     pname = "procheiro-blood-deps";
-    version = "0.2.0";
+    version = "0.3.0";
     inherit src;
     dontUnpack = true;
     dontFixup = true;
@@ -77,7 +77,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "procheiro";
-  version = "0.2.0";
+  version = "0.3.0";
   inherit src;
   dontUnpack = true;
   nativeBuildInputs = [
