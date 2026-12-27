@@ -8,6 +8,8 @@
     pkgs.localPackages.rata
     pkgs.localPackages.helium-browser
     pkgs.google-chrome
+    pkgs.qbittorrent
+    pkgs.vlc
     pkgs.localPackages.blood
     pkgs.localPackages.blood.lld
     pkgs.localPackages.hex
