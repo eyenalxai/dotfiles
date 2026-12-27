@@ -5,6 +5,23 @@ repo_dir="$HOME/.local/share/nixos"
 host="$(uname -n)"
 flake="$repo_dir#$host"
 secrets_dir="$HOME/.local/share/secrets"
+skills_dir="$HOME/.config/opencode/skills"
+
+report_missing_files() {
+  local label="$1"
+  local dir="$2"
+  shift 2
+  local missing=()
+  local f
+  for f in "$@"; do
+    [[ -e "$dir/$f" ]] || missing+=("$f")
+  done
+  if [[ ${#missing[@]} -eq 0 ]]; then
+    echo "$label: complete (all expected files present under $dir)"
+  else
+    echo "$label: incomplete (${#missing[@]} expected files missing under $dir)"
+  fi
+}
 
 echo "$host dotfiles bootstrap"
 echo
@@ -61,32 +78,16 @@ else
 fi
 
 if [[ -d "$secrets_dir" ]]; then
-  archived_missing=()
-  for f in \
+  report_missing_files "Archived secrets" "$secrets_dir" \
     shared/gec-password.hash \
-    shared/nix-access-tokens.conf; do
-    [[ -e "$secrets_dir/$f" ]] || archived_missing+=("$f")
-  done
-  if [[ ${#archived_missing[@]} -eq 0 ]]; then
-    echo "Archived secrets: decrypted (both expected files present under $secrets_dir)"
-  else
-    echo "Archived secrets: incomplete (${#archived_missing[@]} expected files missing under $secrets_dir)"
-  fi
-  external_missing=()
-  for f in \
+    shared/nix-access-tokens.conf
+  report_missing_files "External secrets" "$secrets_dir" \
     shared/iwd-home-network.psk \
     apps/AmneziaVPN.conf \
     apps/Happ.conf \
     apps/Happ-subs.db \
     apps/opencode-config-service.json \
-    apps/opencode-state-service.json; do
-    [[ -e "$secrets_dir/$f" ]] || external_missing+=("$f")
-  done
-  if [[ ${#external_missing[@]} -eq 0 ]]; then
-    echo "External secrets: complete (all expected files present under $secrets_dir)"
-  else
-    echo "External secrets: incomplete (${#external_missing[@]} expected files missing under $secrets_dir; restore separately)"
-  fi
+    apps/opencode-state-service.json
   if [[ -n "$(find "$secrets_dir" -mindepth 1 \( -type d ! -perm 0700 -o -type f ! -perm 0600 \) 2>/dev/null)" ]]; then
     echo "Secrets permissions: repair needed (expected dirs 0700, files 0600)"
   else
@@ -95,6 +96,13 @@ if [[ -d "$secrets_dir" ]]; then
 else
   echo "Archived secrets: not decrypted (missing $secrets_dir)"
   echo "External secrets: not provisioned (missing $secrets_dir)"
+fi
+
+if [[ -d "$skills_dir" ]] && [[ -n "$(find "$skills_dir" -mindepth 1 -type f -print -quit 2>/dev/null)" ]]; then
+  skill_dir_count="$(find "$skills_dir" -mindepth 1 -maxdepth 1 -type d 2>/dev/null | wc -l | tr -d ' ')"
+  echo "OpenCode skills: present ($skill_dir_count directories under $skills_dir)"
+else
+  echo "OpenCode skills: missing (expected under $skills_dir)"
 fi
 
 if command -v systemctl >/dev/null 2>&1; then
@@ -121,9 +129,9 @@ cat <<EOF
      yadm decrypt
      yadm perms
    Archived plaintext files:
-     .config/opencode/skills/...        OpenCode skills (47 directories, 105 files) -> ~/.config/opencode/skills
-     shared/gec-password.hash           salted password hash for user gec
-     shared/nix-access-tokens.conf      ~/.config/nix/nix.conf access-tokens for the private iyakki-src input
+     .config/opencode/skills/...  OpenCode skills (47 directories, 105 files) -> ~/.config/opencode/skills
+     .local/share/secrets/shared/gec-password.hash  salted password hash for user gec
+     .local/share/secrets/shared/nix-access-tokens.conf  ~/.config/nix/nix.conf access-tokens for the private iyakki-src input
    Not archived (plaintext copies live under ~/.local/share/secrets; restore separately or provision fresh):
      shared/iwd-home-network.psk        Home Network iwd profile (AutoConnect + Passphrase)
      apps/AmneziaVPN.conf               -> ~/.config/AmneziaVPN.ORG/AmneziaVPN.conf
@@ -179,7 +187,7 @@ case "$host" in
      - Stage the yadm worktree in the target home at /mnt/home/gec (clone with the 1Password SSH key after restoring the GPG key/agent in the installer, or copy from backup/USB), so the flake is at /mnt/home/gec/.local/share/nixos and the encrypted archive is at /mnt/home/gec/.local/share/yadm/archive; restore ~/.config/nix/nix.conf access tokens if the private iyakki-src input is not already in the store; create /mnt/etc/nixos as a symlink to /home/gec/.local/share/nixos.
      - hosts/liuchu/hardware-configuration.nix is the explicit tracked disk identity and matches this layout. If the disk is recreated with different UUIDs, reconcile its cryptroot LUKS UUID and /boot UUID before installing; keep the rest of the hardware config.
      - Run nixos-install --flake /mnt/home/gec/.local/share/nixos#liuchu --root /mnt. Activation creates user gec with the declared wheel, video, render, audio, input, bluetooth groups, and nixos-install populates systemd-boot on the mounted NIXBOOT ESP with the tracked Windows 11 entry.
-     - Decrypt archived files from the staged yadm archive (password hash and Nix access tokens; provision the non-archived Wi-Fi PSK and app configs separately), ensure /mnt/home/gec is owned by gec, and install /mnt/var/lib/gec-password.hash as 0600 root from the decrypted hash (or let gec-secrets do it after boot). To set the password before first login, run inside the target:
+     - Decrypt archived files from the staged yadm archive (OpenCode skills, password hash, and Nix access tokens; provision the non-archived Wi-Fi PSK and app configs separately), ensure /mnt/home/gec is owned by gec, and install /mnt/var/lib/gec-password.hash as 0600 root from the decrypted hash (or let gec-secrets do it after boot). To set the password before first login, run inside the target:
          sudo nixos-enter --root /mnt
          { printf 'gec:'; cat /var/lib/gec-password.hash; printf '\n'; } | chpasswd -e
      - Reboot, then re-verify the Windows entry with bootctl/efibootmgr (update boot.loader.systemd-boot.windows."11".efiDeviceHandle if Windows is no longer HD0b) and verify LUKS unlock, zram, Btrfs scrub, systemd-networkd + iwd + systemd-resolved, and the Windows menu entry.
