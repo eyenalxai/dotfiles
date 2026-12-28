@@ -17,6 +17,7 @@ in
   localPackages = {
     amnezia-vpn = final.callPackage ./amnezia-vpn { };
     blood = blood;
+    browse = final.callPackage ./browse { };
     bun = final.callPackage ./bun { };
     geist-font = final.callPackage ./geist-font { };
     geist-mono-nerdfont = final.callPackage ./geist-mono-nerdfont { };
