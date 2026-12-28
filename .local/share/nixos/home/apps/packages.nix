@@ -19,5 +19,6 @@
     pkgs.python3
     pkgs.yt-dlp
     pkgs.zed-editor
+    pkgs.lazygit
   ];
 }
