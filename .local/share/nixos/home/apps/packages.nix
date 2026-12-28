@@ -17,5 +17,6 @@
     pkgs.localPackages.iyakki
     pkgs.python3
     pkgs.yt-dlp
+    pkgs.zed-editor
   ];
 }
