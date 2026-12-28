@@ -11,9 +11,9 @@ A "can't" is a hypothesis, not a fact. Before accepting a limitation, find the e
 
 Write one falsifiable line: what we want, what blocks it, and who claimed it (docs, an error, an agent's assumption, folklore).
 
-## 2. Research both ends via `research` (`swarm`)
+## 2. Research both ends via `research`
 
-Load `research` (which fans out fresh read-only workers via `swarm`) across three disjoint angles:
+Call the Skill tool with `"research"` to fan out fresh read-only workers across three disjoint angles:
 - **Primary sources:** actual source code, papers, specs, and release notes at the pinned version.
 - **Prior art:** how competing or upstream projects solved it, and what issues ask for.
 - **The mechanism:** trace the data path to the exact `file:line` or spec clause where the limit is enforced.

@@ -40,7 +40,7 @@ Everything else holds: approved seams and `tdd`, independent `code-review`, `sim
 
 ## 3. Run and merge loop
 
-Follow the `mission` path (creating the record from `skills/mission/mission-template.md` when the first gate passes; on Trivial, the PR itself may serve as the record). Build via `implement` (1 ticket/Direct) or `implement-spec` (2+ tickets).
+Full-send never skips `mission`'s turn-1 subagent orientation or `research`'s parallel subagent fan-out. Follow the `mission` path (creating the record from `skills/mission/mission-template.md` when the first gate passes; on Trivial, the PR itself may serve as the record). Build via `implement` (1 ticket/Direct) or `implement-spec` (2+ tickets).
 
 For every open PR, bottom-up for stacks:
 

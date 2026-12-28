@@ -13,7 +13,7 @@ The pull to just do the work is the signal you reached the edge of the map: prod
 ## Tracker, orientation, and rules
 
 - **Orient via subagent.** On startup or resume, launch a fresh read-only subagent to read the tracker doc's "Wayfinding operations" section, load `rata`, load the map index (never dumping all closed child bodies upfront), and query open child issues. If a tracker is missing, stop and ask the owner to set one up.
-- **Ground facts in parallel.** When paired with `research` or facing unknowns, load `research` (which uses `swarm`) and wait for parallel read-only workers before asking questions. Load `grilling` + `decisions` for owner calls, `prototype` for runnable questions, and `first-principles` for claimed limits.
+- **Ground facts in parallel.** When paired with `research` or facing unknowns, call the Skill tool with `"research"` and wait for parallel read-only workers before asking questions. Load `grilling` + `decisions` for owner calls, `prototype` for runnable questions, and `first-principles` for claimed limits.
 - **Neutral current state.** State settled facts and decisions in neutral language reflecting current state only; never quote conversation words, name deciders, or carry history.
 - **Refer by title.** Name maps and tickets by linked title (`[Title](url)`), never bare ID walls.
 - **Labels and frontier.** Label the map `Map`; give each child ticket one type label (`Research`, `Prototype`, `Grilling`, or `Task`). Claim tickets before starting so concurrent sessions stay off them, and wire native blocking edges. The **frontier** is open, unblocked, unclaimed child tickets in map order.
@@ -23,7 +23,7 @@ The pull to just do the work is the signal you reached the edge of the map: prod
 | Label | Mode | How it resolves |
 | --- | --- | --- |
 | `Grilling` | HITL (default) | Load `grilling` + `decisions` and resolve live; the agent never stands in for the owner's side |
-| `Research` | AFK | Run in parallel via `research` (`swarm`), marked "Do not use as source of truth"; post findings on the ticket (push to a throwaway `research/<name>` branch only when too large for a comment). **Always blocks a `Grilling` ticket** so raw findings never silently drive decisions |
+| `Research` | AFK | Run in parallel via `research`, marked "Do not use as source of truth"; post findings on the ticket (push to a throwaway `research/<name>` branch only when too large for a comment). **Always blocks a `Grilling` ticket** so raw findings never silently drive decisions |
 | `Prototype` | HITL | Load `prototype`, build a rough throwaway artifact, link it, and record the owner's verdict |
 | `Task` | AFK or HITL | Prerequisite unblocking a decision (access, sample data). Run if AFK; hand a crisp checklist if HITL |
 
@@ -72,7 +72,7 @@ Child ticket body (sized to one session):
 
 Charting is one session's work; it hand-resolves nothing.
 
-1. **Ground facts first** via `research` (`swarm`) across disjoint tracks when unknowns block good questions.
+1. **Ground facts first** via `research` across disjoint tracks when unknowns block good questions.
 2. **Pin Destination and sweep breadth-first** with `grilling` + `decisions`. If no fog remains, stop and tell the owner this fits a direct `mission` (Spec or Direct) without a map.
 3. **Create the map (`Map`)**, then **create all child tickets first** and **wire blocking edges in a second pass** (placeholder `#<n>` numbers auto-link to wrong issues).
 4. **Fan out every unblocked `Research` ticket** in one parallel batch via `research`.

@@ -29,14 +29,14 @@
       "updatedAt": "2026-09-30T12:09:14.509Z"
     },
     "api-design": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:45:25.000Z",
-      "skillFolderHash": "f7fccf7c19d5d3333da708afa8fd296af5f0dc49",
+      "skillFolderHash": "67bdab62498ce2075dd569412a57379cf5a0423e",
       "skillPath": "skills/api-design/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "better-auth-best-practices": {
       "installedAt": "2026-02-03T17:14:20.512Z",
@@ -57,184 +57,184 @@
       "updatedAt": "2026-10-29T09:15:55.677Z"
     },
     "catch-up": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:45:25.000Z",
       "skillFolderHash": "b28fbe335eb734db365cfff523502e59ace81a94",
       "skillPath": "skills/catch-up/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "code-review": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "100cce9bb77e952f870c5546e07553878585364a",
       "skillPath": "skills/code-review/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "codebase-design": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "c012250c0f2b631d46c45451f727d2130fce54ab",
       "skillPath": "skills/codebase-design/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "decisions": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:45:25.000Z",
       "skillFolderHash": "25c53968f3796d9578382b2fe2c3eaec0c697e97",
       "skillPath": "skills/decisions/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "diagnosing-bugs": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "6611b8d8f0e03c42435d4059d1763948dfa1b545",
       "skillPath": "skills/diagnosing-bugs/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "effect": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:45:25.000Z",
       "skillFolderHash": "a5916f3ee6583651a3650c1bd289a32e73e8136a",
       "skillPath": "skills/effect/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "first-principles": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:45:25.000Z",
-      "skillFolderHash": "d45e3a18509e83bb7c0a80ffe5e7febd7f9654c4",
+      "skillFolderHash": "42a55e348be4c36ed60aadb9edc1f4593c1693f8",
       "skillPath": "skills/first-principles/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "full-send": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-24T09:08:37.867Z",
-      "skillFolderHash": "424db973b0d351eae9e4e6fddea1d9120f5fe2cf",
+      "skillFolderHash": "2ee318100ae7b1e049d542b34d1c6a4c1776d572",
       "skillPath": "skills/full-send/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "grilling": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "cb40e095b2fcdf9a1dd92a6a7373e083aeffbc1d",
       "skillPath": "skills/grilling/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "handoff": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "e9ebf5b87dd0909ca490f7569549c85db1486896",
       "skillPath": "skills/handoff/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "implement": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "851b90cf44cc1089793154fb27f8ebc07cf69336",
       "skillPath": "skills/implement/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "implement-spec": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "71885500c9043b2af4ccabe0f2db972926762e45",
       "skillPath": "skills/implement-spec/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "improve-codebase-architecture": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "cf7a879865110a6ca7688e2c608736af89291eb5",
       "skillPath": "skills/improve-codebase-architecture/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "mission": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
-      "skillFolderHash": "38151d6a2a065e3446a1fb2fb9a5735eef149131",
+      "skillFolderHash": "2bdb212a9ad06f5ca16650321dbf386a13f992a8",
       "skillPath": "skills/mission/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "pr": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "be246a1c7cd4aa2d76851349adb0be316fba4393",
       "skillPath": "skills/pr/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "pr-brief": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:45:25.000Z",
       "skillFolderHash": "64f8ac7986fc52fa1e3ead70a23f8ef59e19a6a9",
       "skillPath": "skills/pr-brief/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "prototype": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "b9a797effc81cdc6a27e7cb0824ca9abedd3e8fa",
       "skillPath": "skills/prototype/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "pushback": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "83eb8f511b755043200992b06adda6fb1a40adf8",
       "skillPath": "skills/pushback/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "rata": {
       "commit": "00996ce26de1a9d9f0945fc8218a0ea8bf9ee0a8",
@@ -247,34 +247,34 @@
       "updatedAt": "2026-12-22T14:35:41.371Z"
     },
     "research": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
-      "skillFolderHash": "4dad4b76c55edc0d6157f5fd3763ece18255fb37",
+      "skillFolderHash": "e8d188f73c4cbb4579f7ed3980d0520190f7e30a",
       "skillPath": "skills/research/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "setup-agent-skills": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-10-29T09:16:18.486Z",
       "skillFolderHash": "bd6349d890d580cc5ad2caaf46a7828f8535dbb9",
       "skillPath": "skills/setup-agent-skills/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "simplify": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:45:25.000Z",
-      "skillFolderHash": "6a3374e449abaa2080deb15c4e8bf5c48fdd8346",
+      "skillFolderHash": "529abfd36f5d70f48f3047774e612bf8fd5dab48",
       "skillPath": "skills/simplify/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "socratic-tutor": {
       "commit": "45a7e47ad18b692e0df94df5619bc38b482f3d51",
@@ -287,65 +287,55 @@
       "sourceUrl": "https://github.com/janestreet/agent_skills.git",
       "updatedAt": "2026-12-15T12:46:18.641Z"
     },
-    "swarm": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
-      "installedAt": "2026-12-14T17:45:25.000Z",
-      "skillFolderHash": "36159d208c5ad1381e6e31125b81a527327dddd9",
-      "skillPath": "skills/swarm/SKILL.md",
-      "source": "eyenalxai/skills",
-      "sourceType": "github",
-      "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
-    },
     "tdd": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "f4210e4858ac6300420e606f6451657caa89f348",
       "skillPath": "skills/tdd/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "to-questionnaire": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "eac4f254fb3d4e7dc0f29694ba70604fc0cb3ec4",
       "skillPath": "skills/to-questionnaire/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "to-spec": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "bd67a1abb0adf2875ceaf4766cc58b942f0298c2",
       "skillPath": "skills/to-spec/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "to-tickets": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "57ceff2090e747c3be77e43114ad76d65def14ae",
       "skillPath": "skills/to-tickets/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "triage": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "c132cdc3f361138b0bb5fffbe1a12d4b1e2df7eb",
       "skillPath": "skills/triage/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "ui-sdk": {
       "commit": "c6507be6c850ecf69147101ec01d8b8aeff181c6",
@@ -376,24 +366,24 @@
       "updatedAt": "2026-10-22T12:11:45.172Z"
     },
     "wait-what": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
       "skillFolderHash": "658954b92206032f5e768aab8071e5d236a4c67a",
       "skillPath": "skills/wait-what/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     },
     "wayfinder": {
-      "commit": "14bf94bc138d618899d6d487f196d7003d3cc6c1",
+      "commit": "4b0c3d34c3507d9d734eae127b0638b359a73dfa",
       "installedAt": "2026-12-14T17:32:33.000Z",
-      "skillFolderHash": "480cd819a4ba88f7f2d50c1bc538b563f0038fb1",
+      "skillFolderHash": "febc332961a03b081f80e5a56091787b55f139a3",
       "skillPath": "skills/wayfinder/SKILL.md",
       "source": "eyenalxai/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/eyenalxai/skills.git",
-      "updatedAt": "2026-12-28T07:34:29.323Z"
+      "updatedAt": "2026-12-28T07:45:48.621Z"
     }
   },
   "version": 3

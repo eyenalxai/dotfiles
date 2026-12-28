@@ -9,7 +9,7 @@ Reduce concepts, state, indirection, and work, not just line count. Preserve rea
 
 ## Tactics
 
-- **Compose `swarm` on big scopes:** For PRs, subsystems, or whole-codebase passes, fan out disjoint `swarm` lenses: dead code & single-use wrappers, derivable/duplicate state & flags, reimplementing existing repo/framework primitives, leaky APIs/parameter sprawl, hot-path wasted work, and an inversion lens (*"how do we delete 40 to 50% of this while keeping the exact same behavior?"*), judged by a single lossless skeptic pass on a strong model against real callers and tests.
+- **Compose `research` on big scopes:** For PRs, subsystems, or whole-codebase passes, call the Skill tool with `"research"` and fan out disjoint read-only lenses: dead code & single-use wrappers, derivable/duplicate state & flags, reimplementing existing repo/framework primitives, leaky APIs/parameter sprawl, hot-path wasted work, and an inversion lens (*"how do we delete 40 to 50% of this while keeping the exact same behavior?"*), judged by a single lossless skeptic pass on a strong model against real callers and tests.
 - **Inspect fresh, not just the last diff:** On repeat passes, read current files and callers fresh so fixes that exposed new redundancy get caught.
 - **Reject complexity-shifting churn:** Skip cosmetic rewrites and edits that just push complexity into a neighboring file. A clean pass with zero edits is a great result.
 - **Verify behavior stayed intact:** Run affected tests and typechecks after each batch; report anything you couldn't verify.

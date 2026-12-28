@@ -9,9 +9,9 @@ disable-model-invocation: true
 
 Drive one piece of work from raw request to reviewable PRs, stacked when layers depend on each other.
 
-Load every named skill with the Skill tool before producing its output; summaries here are orientation only. If a skill fails to load, stop and name it; never simulate its output. Delegate to child skills instead of restating their rules.
+Load every named skill via `Call the Skill tool with "<name>"` before producing its output; summaries here are orientation only. If a skill fails to load, stop and name it; never simulate its output. Delegate to child skills instead of restating their rules.
 
-**Workflow skills take priority.** Whenever `swarm`, `api-design`, `simplify`, `first-principles`, `decisions`, `catch-up`, `pr-brief`, or `effect` overlaps a phase, load it and follow its rules.
+**Workflow skills take priority.** Whenever `research`, `api-design`, `simplify`, `first-principles`, `decisions`, `catch-up`, `pr-brief`, or `effect` overlaps a phase, call the Skill tool with its name and follow its rules.
 
 ## Commands
 
@@ -44,13 +44,13 @@ Is the destination or a key decision unknown?
 
 Mark gates that do not belong to the scope `not used`, never `skipped`. If the owner explicitly chooses one PR for multi-session work, record that choice and stay on Direct; never silently grow a PR.
 
-Optional detours: `research` (missing facts, runs `swarm`), `first-principles` (claimed tool, API, or library limits), `api-design` (module or interface design), `improve-codebase-architecture` (full read-only architecture pass; collapses its brief into the opening mission brief), `prototype` (runnable design question), `simplify` (behavior-preserving deletion).
+Optional detours: `research` (missing facts, wide parallel fan-out), `first-principles` (claimed tool, API, or library limits), `api-design` (module or interface design), `improve-codebase-architecture` (full read-only architecture pass; collapses its brief into the opening mission brief), `prototype` (runnable design question), `simplify` (behavior-preserving deletion).
 
 ## Start procedure
 
-1. **Orient via subagent.** Launch one fresh read-only subagent (or fold this into `research`/`swarm` when `research` is already active) to read `docs/agents/issue-tracker.md`, load `rata` to check Linear for a matching issue, and build a compact pointer digest of affected surfaces and prior decisions. Reserve direct inline reads for a single known file or symbol so the main thread stays clean for decisions.
+1. **Orient via subagent (first action).** Do not run inline `shell`, `read`, `glob`, or `grep` commands to explore the repo or tracker. On turn 1, launch a fresh read-only subagent to read `docs/agents/issue-tracker.md`, check git/branch/worktree state, call the Skill tool with `"rata"` to check Linear for a matching issue, and return a compact pointer digest of affected surfaces and prior decisions. If `research` is also active, include this orientation track in the same turn-1 parallel subagent batch. Direct inline reads are allowed only when the owner named one specific file or symbol.
 2. **Classify** with the tree above. Do **not** create or update a mission record before the first gate (exception: Fog, where `wayfinder` creates the map first).
-3. **Ground facts before asking.** Finding facts is your job, never the owner's. If unknowns span multiple files, dependencies, or domains, load `research` and wait for every parallel worker to finish before asking question 1.
+3. **Ground facts before asking.** Finding facts is your job, never the owner's. If unknowns span multiple files, dependencies, or domains, call the Skill tool with `"research"` and wait for every parallel subagent to finish before asking question 1.
 4. **Grill.** Load `grilling` and `decisions` (plus `diagnosing-bugs` for Bug, or optional detours above). If `research` or `improve-codebase-architecture` ran, collapse their takeaways and the opening decision or gate into one chat brief. Even when an issue or spec already exists, confirm the open frontier is empty before building.
 5. **Draft design (Spec / Fog).** On Fog, load `wayfinder` to resolve decision tickets first. Then load `to-spec` and keep the spec as a chat proposal until approved.
 6. **Present the first gate and stop.** Format with `decisions`.
