@@ -35,7 +35,7 @@ index 8eb71e6..eb03d6f 100644
      if paired {
          println!("Remove the browse extension from your browser to finish (chrome://extensions).");
 diff --git a/crates/browse/src/method.rs b/crates/browse/src/method.rs
-index 6572fbf..f64560b 100644
+index 6572fbf..2654c6c 100644
 --- a/crates/browse/src/method.rs
 +++ b/crates/browse/src/method.rs
 @@ -4,6 +4,7 @@
@@ -90,8 +90,40 @@ index 6572fbf..f64560b 100644
      if installed.is_file() && canonical(installed) == exe {
          return Install::Binary(installed.to_path_buf());
      }
+@@ -1024,6 +1032,7 @@ mod tests {
+             (Install::Runner(Runner::PnpmDlx), "pnpm-dlx", "npx", "pnpm dlx @opencode/browse@dev install"),
+             (Install::Runner(Runner::YarnDlx), "yarn-dlx", "npx", "yarn dlx @opencode/browse@dev install"),
+             (Install::Pacman(Pacman { binary: "/usr/bin/browse".into(), package: "opencode-browse-bin".into() }), "pacman", "other", "yay -Syu opencode-browse-bin"),
++            (Install::Nix, "nix", "other", "nixos-rebuild switch"),
+             (Install::Checkout, "checkout", "checkout", "/somewhere/browse update"),
+             (Install::Other, "other", "other", "/somewhere/browse install"),
+         ];
+@@ -1033,6 +1042,7 @@ mod tests {
+         assert_eq!(Install::Runner(Runner::Npx).update_command("0.2.0", exe), "npx @opencode/browse install");
+         assert_eq!(Runner::Bunx.global_words("dev"), "bun add -g @opencode/browse@dev");
+         assert!(!Install::Pacman(Pacman { binary: "/usr/bin/browse".into(), package: "opencode-browse-bin".into() }).updates_itself());
++        assert!(!Install::Nix.updates_itself());
+     }
+ 
+     #[test]
+diff --git a/crates/browse/src/relay.rs b/crates/browse/src/relay.rs
+index 5f92070..ff3e13f 100644
+--- a/crates/browse/src/relay.rs
++++ b/crates/browse/src/relay.rs
+@@ -158,6 +158,11 @@ pub fn restart() -> anyhow::Result<bool> {
+ 
+ /// This executable's path, even after an update replaced the file it was started from.
+ pub fn current_exe() -> anyhow::Result<std::path::PathBuf> {
++    // The Nix wrapper names itself here so status output, MCP entries and install checks use the
++    // wrapper and its environment instead of the hidden binary it execs.
++    if let Some(entry) = std::env::var_os("OPENCODE_BROWSER_NIX_ENTRY").filter(|value| !value.is_empty()) {
++        return Ok(entry.into());
++    }
+     let exe = std::env::current_exe().context("can't locate the browse executable")?;
+     let text = exe.to_string_lossy();
+     Ok(text.strip_suffix(" (deleted)").map(Into::into).unwrap_or(exe))
 diff --git a/crates/browse/src/update.rs b/crates/browse/src/update.rs
-index 4d28792..2fef9c6 100644
+index 4d28792..23c2b83 100644
 --- a/crates/browse/src/update.rs
 +++ b/crates/browse/src/update.rs
 @@ -78,10 +78,15 @@ impl Mode {
@@ -155,7 +187,32 @@ index 4d28792..2fef9c6 100644
  
      fn new(install: Install, idle: Arc<dyn Fn() -> bool + Send + Sync>) -> Option<(Updater, Worker)> {
 -        if install == Install::Checkout {
-+        if install == Install::Checkout || update_check_disabled() {
++        if install == Install::Checkout || install == Install::Nix || update_check_disabled() {
              return None;
          }
          // An install whose executable can't be found still checks in; it just doesn't install or restart.
+@@ -1139,6 +1153,7 @@ mod tests {
+             (Install::Runner(Runner::PnpmDlx), "pnpm-dlx"),
+             (Install::Runner(Runner::YarnDlx), "yarn-dlx"),
+             (Install::Pacman(crate::method::Pacman { binary: "/usr/bin/browse".into(), package: "opencode-browse-bin".into() }), "pacman"),
++            (Install::Nix, "other"),
+             (Install::Other, "other"),
+             (Install::Checkout, "cli"),
+         ];
+@@ -1196,12 +1211,13 @@ mod tests {
+         assert_eq!(super::check_failure(&serde_json::json!({ "lastError": { "message": "npm failed" } })), None);
+     }
+ 
+-    /// Only a checkout build skips the updater; a global install whose binary can't be found still checks in, and
+-    /// never installs or restarts.
++    /// A checkout build, a Nix install and an explicitly disabled update check skip the updater; a global install
++    /// whose binary can't be found still checks in, and never installs or restarts.
+     #[test]
+-    fn every_install_but_a_checkout_checks_in() {
++    fn checkout_nix_and_disabled_checks_skip_the_updater() {
+         let idle = || std::sync::Arc::new(|| true) as std::sync::Arc<dyn Fn() -> bool + Send + Sync>;
+         assert!(super::Updater::new(Install::Checkout, idle()).is_none());
++        assert!(super::Updater::new(Install::Nix, idle()).is_none());
+         let (mut other, worker) = super::Updater::new(Install::Other, idle()).unwrap();
+         assert!(!worker.updates && other.replacement().is_none());
+         let pacman = Install::Pacman(crate::method::Pacman { binary: "/usr/bin/browse".into(), package: "opencode-browse-bin".into() });

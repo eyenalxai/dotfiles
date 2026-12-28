@@ -25,8 +25,7 @@
       base = builtins.fromJSON (builtins.readFile ./opencode.json);
     in
     pkgs.writeText "opencode.json" (builtins.toJSON (
-      base
-      // {
+      pkgs.lib.recursiveUpdate base {
         mcp.servers.browse = {
           type = "local";
           command = [
@@ -35,7 +34,6 @@
           ];
           cwd = "/home/gec";
           pool = true;
-          environment.OPENCODE_BROWSER_RUNTIME = "auto-update";
         };
       }
     ));

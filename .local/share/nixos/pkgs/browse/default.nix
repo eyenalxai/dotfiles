@@ -39,9 +39,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # install check below covers the version and MCP handshake.
   doCheck = false;
 
-  nativeBuildInputs = [
-    makeBinaryWrapper
-  ];
+  nativeBuildInputs = [ makeBinaryWrapper ];
 
   env = {
     BROWSE_VERSION = finalAttrs.version;
@@ -77,11 +75,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
     install -Dm644 ${./LICENSE-APACHE-2.0.txt} $out/share/licenses/browse/LICENSE-APACHE-2.0.txt
     install -Dm644 ${./THIRD_PARTY_NOTICES.md} $out/share/licenses/browse/THIRD_PARTY_NOTICES.md
 
-    # Nix owns updates and installs; keep background checks off by default while
-    # still allowing explicit env overrides.
+    # Nix owns updates and installs; force background checks off and expose the
+    # wrapper itself as the entry point agents and install checks should use.
     wrapProgram $out/bin/browse \
-      --set-default OPENCODE_BROWSER_AUTO_UPDATE off \
-      --set-default OPENCODE_BROWSER_UPDATE_CHECK 0
+      --set OPENCODE_BROWSER_AUTO_UPDATE off \
+      --set OPENCODE_BROWSER_UPDATE_CHECK 0 \
+      --set OPENCODE_BROWSER_NIX_ENTRY "$out/bin/browse"
   '';
 
   meta = {
@@ -89,7 +88,7 @@ rustPlatform.buildRustPackage (finalAttrs: {
     homepage = "https://github.com/anomalyco/browse";
     changelog = "https://github.com/anomalyco/browse/releases/tag/v${finalAttrs.version}";
     license = lib.licenses.mit;
-    sourceProvenance = [ lib.sourceTypes.fromSource ];
+    sourceProvenance = with lib.sourceTypes; [ fromSource ];
     mainProgram = "browse";
     platforms = [
       "x86_64-linux"
