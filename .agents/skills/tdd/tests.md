@@ -1,32 +1,17 @@
 # Test quality
 
-## Tests that survive refactors
-
-**At the seam**: test through the real interface, not a mock of an internal part.
+## At the seam (survives internal refactors)
 
 ```typescript
-// GOOD: Tests observable behavior
+// GOOD: Tests observable behavior through the public interface
 test("user can checkout with valid cart", async () => {
   const cart = createCart();
   cart.add(product);
   const result = await checkout(cart, paymentMethod);
   expect(result.status).toBe("confirmed");
 });
-```
 
-Characteristics:
-
-- Tests behavior users and callers care about
-- Uses the public API only
-- Survives internal refactors
-- Names behavior, not implementation
-
-## Tests coupled to internals
-
-**Implementation-detail tests**: coupled to internal structure.
-
-```typescript
-// BAD: Tests implementation details
+// BAD: Coupled to internal collaborators and call counts
 test("checkout calls paymentService.process", async () => {
   const mockPayment = jest.mock(paymentService);
   await checkout(cart, payment);
@@ -34,24 +19,17 @@ test("checkout calls paymentService.process", async () => {
 });
 ```
 
-Red flags:
-
-- Mocks internal collaborators
-- Tests private methods
-- Asserts on call counts or order
-- Breaks when refactoring without a behavior change
-- Names implementation, not behavior
-- Verifies through an external channel instead of the interface
+## Verify through the interface, not a side channel
 
 ```typescript
-// BAD: Bypasses interface to verify
+// BAD: Bypasses interface to query DB directly
 test("createUser saves to database", async () => {
   await createUser({ name: "Alice" });
   const row = await db.query("SELECT * FROM users WHERE name = ?", ["Alice"]);
   expect(row).toBeDefined();
 });
 
-// GOOD: Verifies through interface
+// GOOD: Verifies through the public interface
 test("createUser makes user retrievable", async () => {
   const user = await createUser({ name: "Alice" });
   const retrieved = await getUser(user.id);
@@ -59,17 +37,17 @@ test("createUser makes user retrievable", async () => {
 });
 ```
 
-**Tautological tests**: the expected value restates the implementation, so the test passes by construction.
+## Independent expected values (never tautological)
 
 ```typescript
-// BAD: Expected value is recomputed the way the code computes it
+// BAD: Recomputes expected value with the implementation's formula
 test("calculateTotal sums line items", () => {
   const items = [{ price: 10 }, { price: 5 }];
   const expected = items.reduce((sum, i) => sum + i.price, 0);
   expect(calculateTotal(items)).toBe(expected);
 });
 
-// GOOD: Expected value is an independent, known literal
+// GOOD: Independent known literal
 test("calculateTotal sums line items", () => {
   expect(calculateTotal([{ price: 10 }, { price: 5 }])).toBe(15);
 });

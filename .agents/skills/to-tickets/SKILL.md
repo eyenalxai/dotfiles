@@ -8,78 +8,48 @@ disable-model-invocation: true
 
 Cut an approved spec into tracer-bullet vertical slices, each declaring the surface it owns and its blocking edges, then publish them to Linear.
 
-Read the tracker doc and triage-label mapping first. If missing, ask the owner. Before any Linear operation, load the `rata` skill with the Skill tool.
-
 ## Gate check
 
-- **Inside a mission:** runs only on Feature or Fog, **after** the scope and spec gate is approved (plus Fog decision gates). If pending, stop and ask. Cutting tickets from an unapproved spec multiplies unapproved work. Change, Bug, and Trivial never use `to-tickets`.
-- **Standalone:** the owner's request is the approval; the published spec is the source.
+- **Inside a mission:** runs only on Spec (Feature) or Fog, **after** the scope and spec gate is approved (plus Fog decision gates). If pending, stop and ask; cutting tickets from an unapproved spec multiplies unapproved work. Direct scopes never use `to-tickets`.
+- **Standalone:** the owner's request is approval; the published spec is the source.
 
 ## Process
 
 ### 1. Gather context and surfaces
 
-Work from the conversation or fetch the named Linear spec or issue. Explore the codebase if not already done to map affected modules, routes, schemas, commands, and prefactoring seams. Match terminology to the names already in the codebase.
+If running standalone (not already oriented by `mission`), launch a fresh read-only subagent to read `docs/agents/issue-tracker.md` and `docs/agents/triage-labels.md`, fetch the spec via `rata`, and map affected modules, routes, schemas, commands, and prefactoring seams. Match codebase terminology.
 
 ### 2. Cut the slices
 
-Follow these rules unless the work is a wide refactor:
-
-- **Vertical, never horizontal.** Each slice cuts a thin, working path across all layers (schema, logic, API/UI, tests) so it is demoable and verifiable on its own.
-- **One fresh context window.** Size each ticket so one session can build, test, and verify it cleanly.
-- **Disjoint surface ownership.** Name the module, route, schema, or command each ticket owns. If two ready tickets edit the same surface, add a blocking edge and stack them; parallel edits to one surface create merge conflicts.
+- **Vertical, never horizontal.** Each slice cuts a thin, working, verifiable path across all layers (schema, logic, API/UI, tests).
+- **One fresh context window.** Size each ticket so one worker builds, tests, and verifies it cleanly.
+- **Disjoint surface ownership.** Name the module, route, schema, or command each ticket owns. If two ready tickets edit the same surface, add a blocking edge so parallel workers never collide.
 - **Prefactor first.** Put enabling refactors in an earlier blocking ticket so behavior changes stay legible.
-- **Honest blocking edges.** Add an edge only when one ticket genuinely needs another's interface or surface. A ticket with one blocker stacks on the blocker's branch; a ticket with multiple blockers waits until all but one merge, then stacks on the last. Stack order equals merge order.
+- **Honest blocking edges.** Add an edge only when a ticket genuinely needs another's interface or surface.
 
-**Exception: wide refactors.** When one mechanical change (renaming a column, retyping a shared symbol) breaks too many call sites for any vertical slice to stay green, use **expand, migrate, contract**:
-
-1. **Expand**: add the new form beside the old so CI stays green.
-2. **Migrate**: move callers in batches sized by blast radius (package or directory), each ticket blocked by Expand.
-3. **Contract**: delete the old form once zero callers remain, blocked by every Migrate batch.
-
-If batches cannot stay green individually, share one integration branch blocking a final integrate-and-verify ticket.
+**Wide-refactor exception:** when one mechanical change breaks too many call sites for vertical slices to stay green, use **expand, migrate, contract**: (1) **Expand** (add new beside old, keep CI green), (2) **Migrate** (caller batches by blast radius, blocked by Expand), (3) **Contract** (delete old once zero callers remain, blocked by every Migrate batch). If batches cannot stay green individually, share one integration branch blocking a final integrate-and-verify ticket.
 
 ### 3. Present the graph (Tickets gate)
 
-Show the owner a numbered list with:
-- **Title**: short plain name
-- **Surface owned**: module, route, schema, or command
-- **Blocked by**: prerequisites (or none)
-- **Delivers**: end-to-end verifiable behavior
-
-Ask whether granularity, blocking edges, surface splits, and stack/merge order look right, presenting the gate in `decisions` style (clear pick, plain Markdown, no question widgets). Iterate until the owner approves the graph. Record the approval date and neutral decision in the mission record's Tickets gate (never quote words, name deciders, or add history).
+Show a numbered list with **Title**, **Surface owned**, **Blocked by**, and **Delivers** (end-to-end verifiable behavior). Present the gate via `decisions` to confirm granularity, surface splits, and blocking edges. Once approved, record the approval neutrally in the mission record's Tickets gate (no quotes, no decider names, no history).
 
 ### 4. Publish
 
-Publish in dependency order (blockers first) so real IDs exist before wiring edges. Never modify or close the parent spec issue.
+Load `rata` and publish in dependency order (blockers first) so real IDs exist before wiring edges. Never modify or close the parent spec. Create each ticket as a child of the spec labeled `Ready For Agent` with native blocking edges (use a body `## Blocked by` section only if a tracker lacks native edges).
 
-Create each ticket in Linear as a child issue of the spec with `Ready For Agent` (unless instructed otherwise), and wire native blocking edges. Load the `rata` skill for all Linear writes.
-
-Never include specific file paths or code snippets in ticket bodies (they go stale). One exception: a trimmed prototype snippet capturing a decision sharper than prose, marked as coming from a prototype.
-
-### Template
+Never include specific file paths or code snippets (except a trimmed prototype snippet capturing a decision sharper than prose, marked as from a prototype).
 
 ```markdown
 ## Parent
-
 <Link to parent spec issue; omit if standalone.>
 
 ## What to build
-
 <End-to-end behavior from the owner's perspective.>
 
 ## Surface owned
-
 <Module, route, schema, or command.>
 
 ## Acceptance criteria
-
 - [ ] Criterion 1
 - [ ] Criterion 2
-
-## Blocked by
-
-<Blocking ticket refs, or "None (can start immediately)". Omit when native blocking edges are set.>
 ```
-
-When the owner challenges a finding, a recommendation, or a fact, load `pushback` before you reply.

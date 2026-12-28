@@ -5,38 +5,32 @@ description: "Break through an apparent tool, API, or library limit by reasoning
 
 # First principles
 
-A "can't" is a hypothesis, not a fact. Before accepting a limitation, find the layer where it actually lives, then decide from evidence whether to work within it, go under it, or rebuild that layer.
-
-Reference case (Hex, Oct 2026): "Parakeet has no custom vocabulary" looked final. Reading NVIDIA's phrase-boosting paper and transcribe.cpp's decoder showed greedy decode ends in a plain argmax on the host, so a gated logit boost for user terms was a few hundred lines with no retraining.
+A "can't" is a hypothesis, not a fact. Before accepting a limitation, find the exact layer where it lives, then decide from evidence whether to work within it, go under it, or rebuild that layer.
 
 ## 1. State the limitation precisely
 
-Write one line: what we want, what blocks it, and who said it is blocked (docs, an error, an agent's assumption, folklore). Done when the blocker is a specific claim someone could check.
+Write one falsifiable line: what we want, what blocks it, and who claimed it (docs, an error, an agent's assumption, folklore).
 
-## 2. Research both ends of the timeline
+## 2. Research both ends via `research` (`swarm`)
 
-Spawn 2–3 fast research subagents, one per angle:
-- **Primary sources:** the actual source code, papers (recent and decades-old), specs, release notes.
-- **Prior art:** how competitors and other projects solved it, and what users ask for in issues.
-- **The mechanism:** trace the data path to the exact line where the limitation is enforced.
+Load `research` (which fans out fresh read-only workers via `swarm`) across three disjoint angles:
+- **Primary sources:** actual source code, papers, specs, and release notes at the pinned version.
+- **Prior art:** how competing or upstream projects solved it, and what issues ask for.
+- **The mechanism:** trace the data path to the exact `file:line` or spec clause where the limit is enforced.
 
-Done when you can point to the file:line, paper section or spec clause where the limit lives, or show that it doesn't exist.
+Done when you can point to the exact line where the limit lives, or prove it does not exist.
 
 ## 3. Find the seam
 
-Ask, in order:
-1. Is the limit real, or only in the wrapper or API surface we use?
-2. Is there a lower layer we control (decoder loop, raw buffers, protocol, build step) where the goal becomes easy?
-3. Would a small purpose-built implementation beat the general one? Name what ours would do differently and the size of a first version. Agents make rewrites cheap; a from-scratch layer is a real option.
+Ask in order:
+1. Is the limit real, or only in the wrapper or API surface we call?
+2. Is there a lower layer we control (decoder loop, raw buffers, protocol, build step) where the goal becomes direct?
+3. Would a small purpose-built layer beat the general one? Name what ours omits and its rough size; agents make focused rewrites cheap.
 
-Done when you have 2–3 candidate approaches, including at least one that goes under or replaces the blocking layer.
+Done when you have 2 to 3 candidate approaches, at least one going under or replacing the blocking layer.
 
-## 4. Plan from evidence
+## 4. Plan from evidence and recommend
 
-Hand the research to one strong planning agent to synthesize a phased plan with a **measurable gate**: an eval, benchmark or test that decides go/no-go (use `autoresearch` for measure-change-measure loops). Start with a short spike that proves or kills the riskiest assumption.
+Synthesize the Stage 2 evidence into a phased plan with a **measurable go/no-go gate** (an eval, benchmark, or test) and a **short spike** that proves or kills the riskiest assumption first.
 
-Done when the plan names the gate, the spike and the evidence behind the recommendation.
-
-## 5. Recommend
-
-Tell the user: the limitation, where it really lives, the recommended approach and why the evidence supports it, and the gate. Build the spike when the change is in your lane; bring anything outward or costly to the user first.
+Report to the owner: the limitation, the `file:line` where it really lives, the recommended approach with evidence, and the gate. Run the spike when it stays in your lane; bring outward or costly changes to the owner first.

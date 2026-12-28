@@ -27,7 +27,7 @@ Read [MODEL-AUDIT.md](MODEL-AUDIT.md) and [TEST-POLICY.md](TEST-POLICY.md) first
 
 - **Lifecycles**: every stateful entity (status fields, boolean clusters, phase timestamps, queues, sessions, subscriptions) with states, events, guards, side effects, persistence, and `unknown` edges.
 - **Invariants**: every assumed-but-unenforced rule across uniqueness, cardinality, ordering, tenancy, balances, temporal, referential, idempotency, concurrency, and immutability.
-- **Abstractions and seams**: missing, premature, or leaking abstractions; deletion-test verdicts; dependency categories from [DEEPENING.md](../codebase-design/DEEPENING.md).
+- **Abstractions and seams**: missing, premature, or leaking abstractions; deletion-test verdicts; dependency categories from [codebase-design](../codebase-design/SKILL.md#dependency-categories).
 - **Test suite**: every behavior test classified via [TEST-POLICY.md](TEST-POLICY.md) (`algorithmic logic`, `boundary IO`, `integration flow`, or `delete` with reason and replacement).
 
 Keep only candidates backed by `file:line` evidence, a concrete failure mode, and (for deepenings) a passing deletion test. Record only states and invariants observed in code, marking undecided edges `unknown` and unenforced rules `none`. Bundle cross-module or standalone test deletions into one `test` sweep candidate sequenced first; place single-module deletions inside that module's candidate steps.

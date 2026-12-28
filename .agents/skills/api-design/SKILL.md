@@ -116,6 +116,4 @@ const getUser = (id: string) => userClient.getUser(id)
 
 ### Auditing an existing codebase
 
-- Pin a commit SHA, then fan out fast read-only workers. Slice by lens (one or two principles per pass, plus failure-mode passes when hunting live bugs), by module or area, or a mix; codebase size decides. Let passes overlap: **convergence** on the same spot is a strong ranking signal.
-- Each worker verifies in the real code, tries to **disprove** each finding first (a guard, a test, or a comment that makes it intentional), and reports at most ~6 so nothing pads.
-- A stronger model drops false positives and groups the survivors into small, focused refactors. Done when every finding cites file and line at the pinned SHA and survived disproof.
+Compose `swarm` at a pinned commit SHA: fan out fast read-only workers sliced by lens (1 to 2 principles per pass, plus failure modes) and/or module. Let passes overlap because **convergence** on the same spot is a strong ranking signal. Each worker verifies in real code, tries to **disprove** every finding first (checking guards, tests, and comments), and caps output at ~6 findings so nothing pads. In Stage 2, drop false positives and group survivors into small refactors citing `file:line` at the pinned SHA.

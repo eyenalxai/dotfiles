@@ -1,11 +1,10 @@
 # Visuals
 
-Pick the smallest view that makes the key point clear. Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries needed to answer the owner's current question or the options to resolve the current discussion point. Use the fewest visuals that answer the question; never use every shape below.
+Pick the smallest visual that makes the PR's change obvious. Keep only the calls, files, props, states, and boundaries that carry the diff's point. Use the fewest shapes needed; never include every shape below.
 
-## Visual shapes
+## Shapes
 
-- Show logic or an algorithm as pseudocode:
-
+**Logic or algorithm (pseudocode):**
 ```text
 on(save)
   if content is unchanged
@@ -14,8 +13,7 @@ on(save)
   return fresh result
 ```
 
-- Show runtime control flow as a call tree:
-
+**Runtime control flow (call tree):**
 ```text
 submitForm
   createSession
@@ -24,8 +22,7 @@ submitForm
   navigateToSession
 ```
 
-- Show UI structure as a component tree, including the state and module boundaries that matter:
-
+**UI structure (component tree with key state and boundaries):**
 ```text
 <SessionPage> (apps/example/src/routes/session.tsx)
   useSessionEvents()
@@ -33,8 +30,7 @@ submitForm
     <RunSkillButton> (packages/ui)
 ```
 
-- Show file responsibility or a broad refactor as a shallow file tree:
-
+**Broad refactor or ownership (shallow file tree):**
 ```text
 src/
 ├── commands/       # parses user actions
@@ -42,8 +38,7 @@ src/
 └── transport/      # sends API requests
 ```
 
-- Show component interaction, control flow, or data flow with Mermaid:
-
+**Multi-party interaction or data flow (Mermaid):**
 ```mermaid
 sequenceDiagram
     participant User
@@ -54,47 +49,7 @@ sequenceDiagram
     Daemon-->>UI: stream result
 ```
 
-- Use `diff` when the point is what changes and the surrounding shape already exists. Match the diff shape to the topic.
-
-### Component change
-
-```diff
- <SessionPage>
-   useSessionEvents()
-   <SessionToolbar>
-+    <RunSkillButton />
-   <SessionTimeline>
-+    <SkillResultCard />
-```
-
-### File-layout change
-
-```diff
- src/
- ├── commands/
-+│   └── show-me.ts       # expands the slash command
- ├── sessions/
--└── transport.ts
-+└── transport/
-+    ├── client.ts
-+    └── stream.ts
-```
-
-### Call-tree or call-stack change
-
-```diff
- submitForm
-   createSession
-     persistPrompt
-+    expandSkillMention
-     launchAgent
--  navigateToSession
-+  navigateToSession
-+    subscribeToEvents
-```
-
-### State or control-flow change
-
+**Targeted change on an existing shape (`diff`):** match the diff format to the structure being changed (component tree, file tree, call tree, or pseudocode):
 ```diff
  on(save)
 -  write content
@@ -104,13 +59,4 @@ sequenceDiagram
 +  invalidate cache
 ```
 
-### Whole block
-
-Show the whole block when most of it is new, when omitted context would hide ownership or order, or when the owner needs a copyable target shape:
-
-```ts
-function expandSkill(command: string): string {
-  const skillName = command.slice(1);
-  return `use the ${skillName} skill`;
-}
-```
+**Whole block:** show a short complete block only when most of the code is new and omitting context would hide ownership or order.
