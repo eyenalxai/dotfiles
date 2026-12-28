@@ -20,7 +20,25 @@
       SCREENSHOTS = "$HOME/Pictures/Screenshots";
     };
   };
-  xdg.configFile."opencode/opencode.json".source = ./opencode.json;
+  xdg.configFile."opencode/opencode.json".source =
+    let
+      base = builtins.fromJSON (builtins.readFile ./opencode.json);
+    in
+    pkgs.writeText "opencode.json" (builtins.toJSON (
+      base
+      // {
+        mcp.servers.browse = {
+          type = "local";
+          command = [
+            "${pkgs.localPackages.browse}/bin/browse"
+            "mcp"
+          ];
+          cwd = "/home/gec";
+          pool = true;
+          environment.OPENCODE_BROWSER_RUNTIME = "auto-update";
+        };
+      }
+    ));
 
   programs.ssh = {
     enable = true;

@@ -1,0 +1,161 @@
+diff --git a/crates/browse/src/install.rs b/crates/browse/src/install.rs
+index 8eb71e6..eb03d6f 100644
+--- a/crates/browse/src/install.rs
++++ b/crates/browse/src/install.rs
+@@ -311,6 +311,22 @@ fn place_install(install: Install, exe: PathBuf, copy: &Path, flags: &Flags) ->
+             warn_other_browses(&entry);
+             Ok(entry)
+         }
++        Install::Nix => {
++            let entry = exe;
++            println!(
++                "✓ browse {VERSION} is installed by Nix ({}). Update it through your NixOS configuration; nothing else is installed.",
++                tilde(&entry),
++            );
++            let separate = copy.is_file() && std::fs::canonicalize(copy).ok() != std::fs::canonicalize(&entry).ok();
++            if separate && is_browse(copy) {
++                match std::fs::remove_file(copy) {
++                    Ok(()) => println!("✓ Removed the separate browse at {}, so only the Nix install runs", tilde(copy)),
++                    Err(error) => println!("! Couldn't remove the separate browse at {} ({error}); delete it so only the Nix install runs.", tilde(copy)),
++                }
++            }
++            warn_other_browses(&entry);
++            Ok(entry)
++        }
+         Install::Checkout => {
+             println!("✓ Using this checkout's build ({}). It doesn't update itself: rebuild, then run install again.", exe.display());
+             Ok(exe)
+@@ -594,6 +610,8 @@ pub fn uninstall(args: &[String]) -> anyhow::Result<i32> {
+         println!("browse itself is still installed with {}: run `{words}` to remove it.", global.manager.name());
+     } else if let Install::Pacman(pacman) = &install {
+         println!("browse itself is still installed with pacman: run `sudo pacman -R {}` to remove it.", pacman.package);
++    } else if matches!(install, Install::Nix) {
++        println!("browse itself is still installed by Nix: remove it from your configuration and run `nixos-rebuild switch`.");
+     }
+     if paired {
+         println!("Remove the browse extension from your browser to finish (chrome://extensions).");
+diff --git a/crates/browse/src/method.rs b/crates/browse/src/method.rs
+index 6572fbf..f64560b 100644
+--- a/crates/browse/src/method.rs
++++ b/crates/browse/src/method.rs
+@@ -4,6 +4,7 @@
+ //!            (npm/browse.mjs) runs its platform package's binary, which is this one
+ //!   runner   a one-off run that npx, bunx, pnpm dlx or yarn dlx resolves itself
+ //!   pacman   an Arch/AUR package (opencode-browse-bin or opencode-browse) at /usr/bin/browse, managed by pacman
++//!   nix      a package built by Nix under /nix/store: managed by Nix, never copied or self-updated
+ //!   checkout a build in a checkout's cargo target folder
+ //!   other    anything else
+ //! Each is told apart by where the package that runs this binary lives, as each package manager lays out its global
+@@ -23,6 +24,7 @@ pub enum Install {
+     Global(Global),
+     Runner(Runner),
+     Pacman(Pacman),
++    Nix,
+     Checkout,
+     Other,
+ }
+@@ -124,6 +126,7 @@ impl Install {
+             Install::Global(global) => global.manager.name(),
+             Install::Runner(runner) => runner.name(),
+             Install::Pacman(_) => "pacman",
++            Install::Nix => "nix",
+             Install::Checkout => "checkout",
+             Install::Other => "other",
+         }
+@@ -139,7 +142,7 @@ impl Install {
+             Install::Binary(_) | Install::Global(_) => "binary",
+             Install::Runner(_) => "npx",
+             Install::Checkout => "checkout",
+-            Install::Pacman(_) | Install::Other => "other",
++            Install::Pacman(_) | Install::Nix | Install::Other => "other",
+         }
+     }
+ 
+@@ -172,6 +175,7 @@ impl Install {
+             Install::Global(global) => global.manager.words(tag),
+             Install::Runner(runner) => format!("{} install", runner.run(tag)),
+             Install::Pacman(pacman) => format!("yay -Syu {}", pacman.package),
++            Install::Nix => "nixos-rebuild switch".into(),
+             Install::Checkout => format!("{} update", exe.display()),
+             Install::Other => format!("{} install", exe.display()),
+         }
+@@ -450,6 +454,10 @@ pub fn detect_with_root(exe: &Path, launcher: &Launcher, installed: &Path, root:
+     if let Some(pacman) = pacman_install(&exe, root) {
+         return Install::Pacman(pacman);
+     }
++    // A Nix-store binary is owned by the Nix package; it must never copy itself into the user's home or self-update.
++    if exe.starts_with("/nix/store") {
++        return Install::Nix;
++    }
+     if installed.is_file() && canonical(installed) == exe {
+         return Install::Binary(installed.to_path_buf());
+     }
+diff --git a/crates/browse/src/update.rs b/crates/browse/src/update.rs
+index 4d28792..2fef9c6 100644
+--- a/crates/browse/src/update.rs
++++ b/crates/browse/src/update.rs
+@@ -78,10 +78,15 @@ impl Mode {
+     }
+ }
+ 
++/// Whether background update checks are explicitly disabled (for example on Nix-managed installs).
++pub fn update_check_disabled() -> bool {
++    std::env::var("OPENCODE_BROWSER_UPDATE_CHECK").as_deref() == Ok("0")
++}
++
+ /// OPENCODE_BROWSER_AUTO_UPDATE (or OPENCODE_BROWSER_UPDATE_CHECK=0) fixes the mode over the stored one.
+ pub fn override_mode() -> Option<Mode> {
+     std::env::var("OPENCODE_BROWSER_AUTO_UPDATE").ok().and_then(|v| Mode::parse(&v)).or_else(|| {
+-        (std::env::var("OPENCODE_BROWSER_UPDATE_CHECK").as_deref() == Ok("0")).then_some(Mode::Off)
++        update_check_disabled().then_some(Mode::Off)
+     })
+ }
+ 
+@@ -172,6 +177,7 @@ impl Kind {
+             Install::Runner(Runner::PnpmDlx) => Kind::PnpmDlx,
+             Install::Runner(Runner::YarnDlx) => Kind::YarnDlx,
+             Install::Pacman(_) => Kind::Pacman,
++            Install::Nix => Kind::Other,
+             Install::Checkout => Kind::Checkout,
+             Install::Other => Kind::Other,
+         }
+@@ -681,6 +687,11 @@ pub fn command(args: &[String]) -> anyhow::Result<()> {
+             println!("Update it with your AUR helper or pacman: `yay -Syu {pkg}` or `paru -Syu {pkg}`.");
+             return Ok(());
+         }
++        Install::Nix => {
++            println!("browse is managed by Nix; it doesn't update itself.");
++            println!("Update your NixOS configuration and run `nixos-rebuild switch`.");
++            return Ok(());
++        }
+         Install::Other => {
+             let exe = crate::relay::current_exe()?;
+             println!("{} wasn't installed in a way browse can update.", exe.display());
+@@ -773,7 +784,9 @@ pub fn status_json() -> Value {
+         let by = if std::env::var_os("OPENCODE_BROWSER_AUTO_UPDATE").is_some() { "OPENCODE_BROWSER_AUTO_UPDATE" } else { "OPENCODE_BROWSER_UPDATE_CHECK" };
+         status["overriddenBy"] = json!(by);
+     }
+-    if let Some(latest) = state.get("latest").and_then(Value::as_str).filter(|l| *l != VERSION) {
++    if !update_check_disabled()
++        && let Some(latest) = state.get("latest").and_then(Value::as_str).filter(|l| *l != VERSION)
++    {
+         status["latest"] = json!(latest);
+     }
+     for key in ["latestAt", "checkedAt"] {
+@@ -825,6 +838,7 @@ fn describe_for(install: &Install, state: &Value, mode: Mode, exe: &Path) -> Str
+             line.push_str(&format!("; update with your AUR helper (`yay -Syu {}` or `paru -Syu {}`)", pacman.package, pacman.package));
+             return line;
+         }
++        Install::Nix => return "managed by Nix; it doesn't update itself".into(),
+         Install::Checkout => return "a build from a checkout; it doesn't update itself".into(),
+         Install::Other => {
+             return format!("not installed in a way that updates; {}", switch_hint(exe));
+@@ -894,7 +908,7 @@ impl Updater {
+     }
+ 
+     fn new(install: Install, idle: Arc<dyn Fn() -> bool + Send + Sync>) -> Option<(Updater, Worker)> {
+-        if install == Install::Checkout {
++        if install == Install::Checkout || update_check_disabled() {
+             return None;
+         }
+         // An install whose executable can't be found still checks in; it just doesn't install or restart.

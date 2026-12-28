@@ -6,6 +6,7 @@
     pkgs.localPackages.opencode
     pkgs.localPackages.bun
     pkgs.localPackages.rata
+    pkgs.localPackages.browse
     pkgs.localPackages.helium-browser
     pkgs.google-chrome
     pkgs.qbittorrent
