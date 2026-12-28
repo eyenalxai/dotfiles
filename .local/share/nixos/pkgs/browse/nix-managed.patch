@@ -1,7 +1,16 @@
 diff --git a/crates/browse/src/install.rs b/crates/browse/src/install.rs
-index 8eb71e6..eb03d6f 100644
+index 8eb71e6..9ec615e 100644
 --- a/crates/browse/src/install.rs
 +++ b/crates/browse/src/install.rs
+@@ -262,7 +262,7 @@ fn self_updating(binary: &Path, flags: &Flags) {
+ 
+ /// Puts browse where it stays up to date (see the module comment) and returns the command agents run.
+ fn place(flags: &Flags) -> anyhow::Result<PathBuf> {
+-    let exe = relay::current_exe()?;
++    let exe = relay::current_entry()?;
+     let copy = bin_root().join(method::EXECUTABLE);
+     place_install(method::install(), exe, &copy, flags)
+ }
 @@ -311,6 +311,22 @@ fn place_install(install: Install, exe: PathBuf, copy: &Path, flags: &Flags) ->
              warn_other_browses(&entry);
              Ok(entry)
@@ -107,23 +116,50 @@ index 6572fbf..2654c6c 100644
  
      #[test]
 diff --git a/crates/browse/src/relay.rs b/crates/browse/src/relay.rs
-index 5f92070..ff3e13f 100644
+index 5f92070..4309deb 100644
 --- a/crates/browse/src/relay.rs
 +++ b/crates/browse/src/relay.rs
-@@ -158,6 +158,11 @@ pub fn restart() -> anyhow::Result<bool> {
+@@ -163,6 +163,16 @@ pub fn current_exe() -> anyhow::Result<std::path::PathBuf> {
+     Ok(text.strip_suffix(" (deleted)").map(Into::into).unwrap_or(exe))
+ }
  
- /// This executable's path, even after an update replaced the file it was started from.
- pub fn current_exe() -> anyhow::Result<std::path::PathBuf> {
-+    // The Nix wrapper names itself here so status output, MCP entries and install checks use the
-+    // wrapper and its environment instead of the hidden binary it execs.
++/// The user-facing entry point this binary was launched through: the Nix wrapper that set
++/// `OPENCODE_BROWSER_NIX_ENTRY`, else `current_exe`. Kept separate from `current_exe` because the relay
++/// launcher matches `/proc/<pid>/exe` against the real executable in its systemd scope.
++pub fn current_entry() -> anyhow::Result<std::path::PathBuf> {
 +    if let Some(entry) = std::env::var_os("OPENCODE_BROWSER_NIX_ENTRY").filter(|value| !value.is_empty()) {
 +        return Ok(entry.into());
 +    }
-     let exe = std::env::current_exe().context("can't locate the browse executable")?;
-     let text = exe.to_string_lossy();
-     Ok(text.strip_suffix(" (deleted)").map(Into::into).unwrap_or(exe))
++    current_exe()
++}
++
+ const ENV_NAMES: &[&str] = &[
+     "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TEMP", "TMP", "LANG", "LANGUAGE", "TZ", "XDG_DATA_HOME",
+     "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_BIN_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
+diff --git a/crates/browse/src/setup.rs b/crates/browse/src/setup.rs
+index b26e9dc..8381279 100644
+--- a/crates/browse/src/setup.rs
++++ b/crates/browse/src/setup.rs
+@@ -519,7 +519,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
+         status["setup"] = json!({
+             "installed": entry.is_some(),
+             "version": VERSION,
+-            "executable": relay::current_exe()?,
++            "executable": relay::current_entry()?,
+             "mcp": installed_server().is_some().then(opencode_config),
+             "agents": configured_agents().iter().map(|(name, file)| json!({ "name": name, "file": file })).collect::<Vec<_>>(),
+             "updates": update::describe(),
+@@ -529,7 +529,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
+     }
+     let running = relay::extension_status(false);
+     println!("Setup:     {}", if entry.is_some() { "installed" } else { "not installed. Run `browse install`." });
+-    println!("Version:   {VERSION} ({})", relay::current_exe()?.display());
++    println!("Version:   {VERSION} ({})", relay::current_entry()?.display());
+     println!("opencode:  {}", settings.get("opencode").and_then(Value::as_str).map(PathBuf::from).or_else(|| browsers::on_path("opencode")).map_or("not found".into(), |p| p.display().to_string()));
+     let configured = configured_agents();
+     println!(
 diff --git a/crates/browse/src/update.rs b/crates/browse/src/update.rs
-index 4d28792..23c2b83 100644
+index 4d28792..1688777 100644
 --- a/crates/browse/src/update.rs
 +++ b/crates/browse/src/update.rs
 @@ -78,10 +78,15 @@ impl Mode {
@@ -174,6 +210,15 @@ index 4d28792..23c2b83 100644
          status["latest"] = json!(latest);
      }
      for key in ["latestAt", "checkedAt"] {
+@@ -806,7 +819,7 @@ pub fn describe() -> String {
+ }
+ 
+ fn describe_for(install: &Install, state: &Value, mode: Mode, exe: &Path) -> String {
+-    let latest = state.get("latest").and_then(Value::as_str).filter(|l| *l != VERSION);
++    let latest = if update_check_disabled() { None } else { state.get("latest").and_then(Value::as_str).filter(|l| *l != VERSION) };
+     let tag = dist_tag(VERSION);
+     let source = match install {
+         Install::Runner(runner) => {
 @@ -825,6 +838,7 @@ fn describe_for(install: &Install, state: &Value, mode: Mode, exe: &Path) -> Str
              line.push_str(&format!("; update with your AUR helper (`yay -Syu {}` or `paru -Syu {}`)", pacman.package, pacman.package));
              return line;
@@ -205,11 +250,11 @@ index 4d28792..23c2b83 100644
  
 -    /// Only a checkout build skips the updater; a global install whose binary can't be found still checks in, and
 -    /// never installs or restarts.
-+    /// A checkout build, a Nix install and an explicitly disabled update check skip the updater; a global install
-+    /// whose binary can't be found still checks in, and never installs or restarts.
++    /// A checkout build and a Nix install skip the updater; a global install whose binary can't be found still checks
++    /// in, and never installs or restarts.
      #[test]
 -    fn every_install_but_a_checkout_checks_in() {
-+    fn checkout_nix_and_disabled_checks_skip_the_updater() {
++    fn checkout_and_nix_skip_the_updater() {
          let idle = || std::sync::Arc::new(|| true) as std::sync::Arc<dyn Fn() -> bool + Send + Sync>;
          assert!(super::Updater::new(Install::Checkout, idle()).is_none());
 +        assert!(super::Updater::new(Install::Nix, idle()).is_none());
