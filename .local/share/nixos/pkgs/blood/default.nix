@@ -1,5 +1,5 @@
 {
-  version ? "0.0.24",
+  version ? "0.0.26",
   lib,
   stdenvNoCC,
   fetchurl,
@@ -24,6 +24,21 @@ let
         aarch64-linux = {
           file = "blood-0.0.24-linux-arm64.tar.gz";
           hash = "sha256-ZosQD6M60YpuzQaXe/dYwMJOzNzfLqj4E9N9g8f0g9k=";
+        };
+      };
+    };
+
+    "0.0.26" = {
+      commit = "5e39bf1df33b6f948a10ad29dc8060682bf0233d";
+      sourceHash = "sha256-HQdj0UvUekbx+k2jWiTTFpbZkV0RNyBfunzKDUxFvcw=";
+      archives = {
+        x86_64-linux = {
+          file = "blood-0.0.26-linux-x86_64.tar.gz";
+          hash = "sha256-SNhVlUCDERKuNdVpnbmQ7sUXZWbu6OOsKVBf005iweY=";
+        };
+        aarch64-linux = {
+          file = "blood-0.0.26-linux-arm64.tar.gz";
+          hash = "sha256-Xft1E8lRuAaqMsr2wr/t79B+UJVxY0Yk9fJwYq0hmHA=";
         };
       };
     };

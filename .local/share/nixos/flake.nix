@@ -22,7 +22,7 @@
     };
 
     procheiro-src = {
-      url = "github:eyenalxai/procheiro/285292fe51d93291fedaf89455d890e6f7365e05";
+      url = "github:eyenalxai/procheiro/19c59581d763c89814a849901f23103e96305e62";
       flake = false;
     };
   };
