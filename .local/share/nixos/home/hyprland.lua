@@ -5,6 +5,7 @@ local host = require("host")
 
 local terminal = "uwsm app -- ghostty"
 local launcher = "uwsm app -- fuzzel"
+local browser = "uwsm app -- helium"
 local lockCommand = "hyprlock"
 local powerMenu = "desktop-power-menu"
 local screenshot = "desktop-screenshot"
@@ -189,6 +190,7 @@ local mainMod = "SUPER"
 
 hl.bind(mainMod .. " + Return", hl.dsp.exec_cmd(terminal))
 hl.bind(mainMod .. " + Space",  hl.dsp.exec_cmd(launcher))
+hl.bind(mainMod .. " + B",      hl.dsp.exec_cmd(browser))
 hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
 hl.bind(mainMod .. " + F",      hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
