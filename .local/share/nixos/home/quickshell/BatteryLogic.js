@@ -1,4 +1,4 @@
-// Pure battery level helpers shared by the Quickshell bar and Bun tests.
+// Pure battery level helpers shared by the Quickshell bar.
 // Quickshell 0.3.2 exposes UPower percentage as a 0..1 fraction.
 
 const LOW_THRESHOLD = 0.30;
