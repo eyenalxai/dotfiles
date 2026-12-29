@@ -2,6 +2,8 @@
 final: prev:
 let
   blood = final.callPackage ./blood { };
+  # Procheiro still targets Blood 0.0.24; keep that compiler for its build.
+  procheiroBlood = final.callPackage ./blood { version = "0.0.24"; };
 in
 {
   wgpu-native = prev.wgpu-native.overrideAttrs (old: {
@@ -32,7 +34,8 @@ in
       inherit (final.localPackages) opencode;
     };
     procheiro = final.callPackage ./procheiro {
-      inherit blood procheiroSrc;
+      blood = procheiroBlood;
+      inherit procheiroSrc;
     };
     rata = final.callPackage ./rata {
       inherit (final.localPackages) bun;

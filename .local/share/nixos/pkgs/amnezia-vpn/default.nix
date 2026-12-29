@@ -58,25 +58,20 @@ let
   );
 
   amnezia-xray = callPackage ./xray-lib.nix { };
+  libagw = callPackage ./libagw.nix { };
 
   # Amnezia Gateway (AGW) public keys for premium server list verification.
   # These build-time values are not published in the source repository and
   # were extracted from the official 5.0.0.5 Linux binary.
   #
-  # The trailing newline is stripped before newlines are escaped for the C
-  # string literal: upstream derives the proxy-URL decryption key/IV from
-  # sha512 of the public key bytes, and the server encrypts with the PEM
-  # without a final newline. A trailing newline breaks decryption, so API
-  # requests time out with error 1103 (nixpkgs#474746).
-  dev-agw-public-key = lib.replaceStrings [ "\n" ] [ "\\n" ] (
-    lib.removeSuffix "\n" (builtins.readFile ./dev_agw_public_key)
-  );
+  # Upstream base64-decodes these values and uses the PEM bytes directly. A
+  # trailing newline changes the proxy-URL key derivation, so strip it before
+  # base64-encoding the key in preConfigure.
+  dev-agw-public-key = lib.removeSuffix "\n" (builtins.readFile ./dev_agw_public_key);
   dev-agw-endpoint = "http://gw.dev.amzsvc.com:80/";
   dev-s3-endpoint = "https://s3.eu-north-1.amazonaws.com/amnezia-dev/";
 
-  prod-agw-public-key = lib.replaceStrings [ "\n" ] [ "\\n" ] (
-    lib.removeSuffix "\n" (builtins.readFile ./prod_agw_public_key)
-  );
+  prod-agw-public-key = lib.removeSuffix "\n" (builtins.readFile ./prod_agw_public_key);
   prod-s3-endpoint = lib.concatStringsSep ", " [
     "https://s3.eu-north-1.amazonaws.com/amnezia/"
     "https://storage.googleapis.com/lambda-list/"
@@ -92,7 +87,7 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "amnezia-vpn";
-  version = "5.0.3.0";
+  version = "5.1.1.10";
 
   __structuredAttrs = true;
 
@@ -100,7 +95,7 @@ stdenv.mkDerivation (finalAttrs: {
     owner = "amnezia-vpn";
     repo = "amnezia-client";
     tag = finalAttrs.version;
-    hash = "sha256-ryKvEy4Oj6PP0WTs+XWqHSVInrVhP0tZcQqgs7gHOls=";
+    hash = "sha256-Ab1oDgeKpg6MmqmGlZbI1GGJ0XZvi5hjU8S9qvUT+D4=";
     fetchSubmodules = true;
     # Preserve VCS metadata needed by the build before .git is removed.
     postCheckout = ''
@@ -162,6 +157,11 @@ stdenv.mkDerivation (finalAttrs: {
     substituteInPlace service/server/xray.cpp \
       --replace-fail 'qDebug() << "Xray::startXray()";' $'qDebug() << "Xray::startXray()";\n    qputenv("XRAY_LOCATION_ASSET", QByteArrayLiteral("${xray-rules-dat}/share/v2ray"));'
 
+    # Link the Nix-built libagw directly instead of using a Conan package.
+    substituteInPlace client/CMakeLists.txt \
+      --replace-fail 'find_package(libagw REQUIRED)' 'include_directories("${libagw}/include")' \
+      --replace-fail 'amnezia::libagw' '"${libagw}/lib/libagw.a"'
+
     # Link the Nix-built bindings directly instead of using a Conan package.
     substituteInPlace service/server/CMakeLists.txt \
       --replace-fail 'find_package(amnezia-xray-bindings REQUIRED)' 'target_include_directories(''${PROJECT} PRIVATE "${amnezia-xray}/include")' \
@@ -190,6 +190,7 @@ stdenv.mkDerivation (finalAttrs: {
     kdePackages.qtdeclarative
     kdePackages.qtremoteobjects
     kdePackages.qtsvg
+    kdePackages.qthttpserver
     libsecret
     libssh
     openssl
@@ -202,10 +203,10 @@ stdenv.mkDerivation (finalAttrs: {
     # Use the commit timestamp for reproducible __DATE__ and CMake timestamps.
     export SOURCE_DATE_EPOCH="$(< .source-date-epoch)"
 
-    export DEV_AGW_PUBLIC_KEY="${dev-agw-public-key}"
-    export DEV_AGW_ENDPOINT="${dev-agw-endpoint}"
-    export DEV_S3_ENDPOINT="${dev-s3-endpoint}"
-    export PROD_AGW_PUBLIC_KEY="${prod-agw-public-key}"
+    export SANDBOX_AGW_PUBLIC_KEY_B64="$(printf '%s' "${dev-agw-public-key}" | base64 -w0)"
+    export SANDBOX_AGW_ENDPOINT="${dev-agw-endpoint}"
+    export SANDBOX_S3_ENDPOINT="${dev-s3-endpoint}"
+    export PROD_AGW_PUBLIC_KEY_B64="$(printf '%s' "${prod-agw-public-key}" | base64 -w0)"
     export PROD_S3_ENDPOINT="${prod-s3-endpoint}"
     export FALLBACK_S3_ENDPOINT="${fallback-s3-endpoint}"
     export FREE_V2_ENDPOINT="${free-v2-endpoint}"

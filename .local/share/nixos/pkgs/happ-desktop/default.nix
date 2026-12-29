@@ -7,6 +7,7 @@
   makeWrapper,
   libglvnd,
   libX11,
+  libXcursor,
   libICE,
   libSM,
   libxkbcommon,
@@ -30,15 +31,15 @@
 
 stdenv.mkDerivation (finalAttrs: {
   pname = "happ-desktop";
-  version = "4.9.4";
+  version = "4.9.6";
 
   # Happ is proprietary and only published as prebuilt FHS packages.
   src = fetchurl {
     url = "https://github.com/Happ-proxy/happ-desktop/releases/download/${finalAttrs.version}/Happ.linux.${if stdenv.hostPlatform.isAarch64 then "arm64" else "x64"}.deb";
     hash = if stdenv.hostPlatform.isAarch64 then
-      "sha256-XsG+IJPIwD8te5pg3mdrFuqw3kFXOuq+Pvld0jp51DY="
+      "sha256-K4kr59PEiDqp+qbAfzhJJc/GEs5BRdObMN6SoLy3yXI="
     else
-      "sha256-I6GC62ajo7XMjcHXAAfWkEtX5AgQOl+7+s9kowNhD+M=";
+      "sha256-RJAmpeB9gGjOmBLiWNxypZqZzky0NrgWEh5gwLnBltc=";
   };
 
   nativeBuildInputs = [
@@ -50,6 +51,7 @@ stdenv.mkDerivation (finalAttrs: {
   buildInputs = [
     libglvnd
     libX11
+    libXcursor
     libICE
     libSM
     libxkbcommon
