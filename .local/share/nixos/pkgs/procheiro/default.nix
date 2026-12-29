@@ -2,6 +2,7 @@
   lib,
   stdenv,
   stdenvNoCC,
+  applyPatches,
   autoPatchelfHook,
   makeWrapper,
   cacert,
@@ -19,7 +20,13 @@
 }:
 
 let
-  src = procheiroSrc;
+  version = "0.3.0";
+
+  src = applyPatches {
+    name = "procheiro-src-${version}";
+    src = procheiroSrc;
+    patches = [ ./blood-0.0.26.patch ];
+  };
 
   wgpuCC = writeShellScriptBin "wgpu-cc" ''
     exec ${blood.cc}/bin/clang \
@@ -38,18 +45,13 @@ let
 
   deps = stdenvNoCC.mkDerivation {
     pname = "procheiro-blood-deps";
-    version = "0.3.0";
-    inherit src;
+    inherit version src;
     dontUnpack = true;
     dontFixup = true;
     outputHashMode = "recursive";
-    outputHash =
-      {
-        x86_64-linux = "sha256-YtSmf3VmljTMg2UHRD2bqnqmc5Wh26lRb9MjexOEWw4=";
-        aarch64-linux = "sha256-MEcv5SGuo0NcmmtW41mN1k4GvGquYYdD6cCHJSA1bQM=";
-      }
-      .${stdenvNoCC.hostPlatform.system}
-      or (throw "procheiro: unsupported system ${stdenvNoCC.hostPlatform.system}");
+    # The fetched package cache contains only source files and marker files,
+    # so both platforms produce the same output.
+    outputHash = "sha256-88CX6p3KQ/ZebGavBVi3yAS5EwElOB/H9rYEIFjTLPY=";
     nativeBuildInputs = [ blood ];
     env = {
       BLOOD_TOOLCHAIN = "local";
@@ -77,8 +79,7 @@ let
 in
 stdenv.mkDerivation {
   pname = "procheiro";
-  version = "0.3.0";
-  inherit src;
+  inherit version src;
   dontUnpack = true;
   nativeBuildInputs = [
     blood

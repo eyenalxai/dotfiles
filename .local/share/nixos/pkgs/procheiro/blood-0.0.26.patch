@@ -1,0 +1,98 @@
+diff --git a/package.lock b/package.lock
+--- a/package.lock
++++ b/package.lock
+@@ -4,8 +4,8 @@
+       name: "bsqlite"
+       url: "https://github.com/anomalyco/blood.git"
+       version: "0.1.0"
+-      commit: "41b020de0f8213cccfbd1d538d937ca0eb4b9c1a"
+-      hash: "blake3:0b4426d11974e886ac3b12c4ab2630d7d8eae745d23aa20ae221bdec1ef13e7a"
++      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
++      hash: "blake3:bfa154fc1d93e5fe45e89a6c3e4e7de5e4746764765cc8b4b2e58fea6792392b"
+       path: "pkg/bsqlite"
+       caps: [.Clock, .Fs, .Stdio]
+     }
+@@ -13,36 +13,36 @@
+       name: "fuzzy"
+       url: "https://github.com/anomalyco/blood.git"
+       version: "0.1.0"
+-      ref: "refs/tags/v0.0.24"
+-      commit: "41b020de0f8213cccfbd1d538d937ca0eb4b9c1a"
+-      hash: "blake3:5f602ff9debc358569a8d9d26fd765a47674c4b64efd12f00ae1642404b715f0"
++      ref: "refs/tags/v0.0.26"
++      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
++      hash: "blake3:4f04dc54936f5cfa4cd8318efa6575c253a55073b35cd846c8ceb3b8e7cbd1d2"
+       path: "pkg/fuzzy"
+     }
+     LockedDep {
+       name: "image"
+       url: "https://github.com/anomalyco/blood.git"
+       version: "0.1.0"
+-      ref: "refs/tags/v0.0.24"
+-      commit: "41b020de0f8213cccfbd1d538d937ca0eb4b9c1a"
+-      hash: "blake3:bee8780476b76997296784ad15dbf615c57e1adab89f4223d501029fb91e6af0"
++      ref: "refs/tags/v0.0.26"
++      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
++      hash: "blake3:6761a7d96cb23baeb6328b6fc69d577be5712f369ebddf77a76d3f1429a50621"
+       path: "pkg/image"
+     }
+     LockedDep {
+       name: "regex"
+       url: "https://github.com/anomalyco/blood.git"
+       version: "0.1.0"
+-      ref: "refs/tags/v0.0.24"
+-      commit: "41b020de0f8213cccfbd1d538d937ca0eb4b9c1a"
+-      hash: "blake3:e872fa29f55fc1729be6d6f2e55ee4ea6b66c0b7a0e097bbde3ee8ccb839b60d"
++      ref: "refs/tags/v0.0.26"
++      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
++      hash: "blake3:dafa68882863000d06eb17bad561261bfc732f9e62593191d47f14a988cad823"
+       path: "pkg/regex"
+     }
+     LockedDep {
+       name: "sql"
+       url: "https://github.com/anomalyco/blood.git"
+       version: "0.1.0"
+-      ref: "refs/tags/v0.0.24"
+-      commit: "41b020de0f8213cccfbd1d538d937ca0eb4b9c1a"
+-      hash: "blake3:66e201234911c1ae2f3455c628c02e4b4d70c86ef8803deec1b83829155a67a0"
++      ref: "refs/tags/v0.0.26"
++      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
++      hash: "blake3:5074926454aa0900626932471f7507b23b9199cf91fd931eaf8a64c43e6b935e"
+       path: "pkg/sql"
+       caps: [.Clock]
+     }
+@@ -50,9 +50,9 @@
+       name: "sql.sqlite"
+       url: "https://github.com/anomalyco/blood.git"
+       version: "0.1.0"
+-      ref: "refs/tags/v0.0.24"
+-      commit: "41b020de0f8213cccfbd1d538d937ca0eb4b9c1a"
+-      hash: "blake3:423a3a53a4f46965be293229ffa91b42abfb549340293dc58504466d55676a69"
++      ref: "refs/tags/v0.0.26"
++      commit: "5e39bf1df33b6f948a10ad29dc8060682bf0233d"
++      hash: "blake3:2bbdfe041f56178571f762276bed48801dc29a8426848869c890bb64817b4531"
+       path: "pkg/sql/sqlite"
+       deps: ["bsqlite", "sql"]
+       caps: [.Clock, .Fs, .Stdio]
+diff --git a/procheiro/package.blood b/procheiro/package.blood
+--- a/procheiro/package.blood
++++ b/procheiro/package.blood
+@@ -15,6 +15,7 @@
+         Dep { name: "sql.sqlite", source: .Blood, caps: [.Clock, .Fs, .Stdio] }
+         Dep { name: "ui", allow_ffi: true }
+         Dep { name: "image", source: .Blood }
++        Dep { name: "motion" }
+         Dep { name: "toml" }
+         Dep { name: "ui.tokens" }
+     ]
+diff --git a/procheiro-core/policy.blood b/procheiro-core/policy.blood
+--- a/procheiro-core/policy.blood
++++ b/procheiro-core/policy.blood
+@@ -805,5 +805,7 @@
+         .Bmp => "bmp",
+         .Qoi => "qoi",
+         .Ppm => "ppm",
++        .Tga => "tga",
++        .Tiff => "tiff",
+     }
+ }

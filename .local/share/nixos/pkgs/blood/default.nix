@@ -13,21 +13,6 @@
 }:
 let
   releases = {
-    "0.0.24" = {
-      commit = "41b020de0f8213cccfbd1d538d937ca0eb4b9c1a";
-      sourceHash = "sha256-iLFovwUeOrIohBL1ucCvyhvwCU0q/QbEeVhTmy5f83M=";
-      archives = {
-        x86_64-linux = {
-          file = "blood-0.0.24-linux-x86_64.tar.gz";
-          hash = "sha256-4XqHNlnY77yLdypQ/f2l1MqjSRjwPWm3u8UZAorO2pQ=";
-        };
-        aarch64-linux = {
-          file = "blood-0.0.24-linux-arm64.tar.gz";
-          hash = "sha256-ZosQD6M60YpuzQaXe/dYwMJOzNzfLqj4E9N9g8f0g9k=";
-        };
-      };
-    };
-
     "0.0.26" = {
       commit = "5e39bf1df33b6f948a10ad29dc8060682bf0233d";
       sourceHash = "sha256-HQdj0UvUekbx+k2jWiTTFpbZkV0RNyBfunzKDUxFvcw=";
