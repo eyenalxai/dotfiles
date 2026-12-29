@@ -34,15 +34,6 @@
   # Load amdgpu in the initrd so the LUKS prompt uses native KMS modes.
   hardware.amdgpu.initrd.enable = true;
 
-  # Rootless container runtime for local development.
-  virtualisation.podman = {
-    enable = true;
-    extraPackages = [ pkgs.podman-compose ];
-  };
-  virtualisation.containers.registries.settings = {
-    "unqualified-search-registries" = [ "docker.io" ];
-  };
-
   # Networking is shared in modules/system/network.nix; only the host name is set here.
   networking.hostName = "liuchu";
 
