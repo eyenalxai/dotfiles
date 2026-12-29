@@ -21,5 +21,7 @@
     pkgs.zed-editor
     pkgs.lazygit
     pkgs.railway
+    pkgs.jq
+    pkgs.ripgrep
   ];
 }
