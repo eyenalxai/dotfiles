@@ -11,6 +11,8 @@
   boot.loader.systemd-boot.configurationLimit = 10;
   boot.loader.systemd-boot.editor = false;
   boot.loader.systemd-boot.bootCounting.enable = true;
+  # The verified highest firmware console mode is 1920x1080 on this host.
+  boot.loader.systemd-boot.consoleMode = "max";
   boot.loader.systemd-boot.windows = {
     "11" = {
       title = "Windows 11";
