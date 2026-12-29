@@ -4,6 +4,25 @@
 {
   imports = [ ./machine.nix ];
 
+  # Bootloader: GRUB via Aurora's pinned defaults, recorded explicitly.
+  boot.loader.grub.enable = true;
+  boot.loader.systemd-boot.enable = false;
+  boot.loader.grub.efiSupport = true;
+  boot.loader.grub.efiInstallAsRemovable = true;
+  boot.loader.grub.device = "nodev";
+  boot.loader.grub.configurationLimit = 100;
+  boot.loader.grub.default = "0";
+  boot.loader.grub.timeoutStyle = "hidden";
+  boot.loader.timeout = 1;
+  boot.loader.grub.font = null;
+  boot.loader.grub.splashImage = null;
+  boot.loader.grub.theme = null;
+  boot.loader.grub.useOSProber = false;
+  boot.loader.grub.gfxmodeEfi = "auto";
+  boot.loader.grub.gfxpayloadEfi = "keep";
+  boot.loader.efi.canTouchEfiVariables = false;
+  boot.loader.efi.efiSysMountPoint = "/boot/efi";
+
   networking.hostName = "aurora";
   aurora.firstboot.passwordHooks = false;
 
