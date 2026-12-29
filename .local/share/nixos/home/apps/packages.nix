@@ -20,5 +20,6 @@
     pkgs.yt-dlp
     pkgs.zed-editor
     pkgs.lazygit
+    pkgs.railway
   ];
 }
