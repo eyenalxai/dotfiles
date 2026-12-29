@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   home.username = "gec";
@@ -35,8 +35,18 @@
           cwd = "/home/gec";
           pool = true;
         };
+        mcp.servers.railway = {
+          type = "local";
+          command = [
+            "railway"
+            "mcp"
+          ];
+        };
       }
     ));
+
+  xdg.configFile."opencode/skills/use-railway".source =
+    config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.agents/skills/use-railway";
 
   programs.ssh = {
     enable = true;
