@@ -22,6 +22,7 @@ in
     defaultKeymap = "emacs";
     shellAliases = {
       npx = "bunx";
+      docker = "podman";
     };
     autosuggestion = {
       enable = true;
