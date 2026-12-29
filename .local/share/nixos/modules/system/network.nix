@@ -12,6 +12,13 @@
   services.resolved.enable = true;
   systemd.network.wait-online.anyInterface = true;
 
+  # Prevent ARP flux when Ethernet and Wi-Fi share a subnet: each interface
+  # answers only for its own IPs and announces its own source address.
+  boot.kernel.sysctl = {
+    "net.ipv4.conf.all.arp_ignore" = 1;
+    "net.ipv4.conf.all.arp_announce" = 2;
+  };
+
   systemd.network.networks."10-ethernet" = {
     matchConfig.Type = "ether";
     networkConfig.DHCP = "ipv4";
