@@ -23,5 +23,6 @@
     pkgs.railway
     pkgs.jq
     pkgs.ripgrep
+    pkgs.shellcheck
   ];
 }
