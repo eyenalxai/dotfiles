@@ -12,8 +12,8 @@
   boot.loader.grub.device = "nodev";
   boot.loader.grub.configurationLimit = 100;
   boot.loader.grub.default = "0";
-  boot.loader.grub.timeoutStyle = "hidden";
-  boot.loader.timeout = 1;
+  boot.loader.grub.timeoutStyle = "menu";
+  boot.loader.timeout = 5;
   boot.loader.grub.font = null;
   boot.loader.grub.splashImage = null;
   boot.loader.grub.theme = null;
