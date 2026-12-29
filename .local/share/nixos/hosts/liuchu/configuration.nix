@@ -18,11 +18,21 @@
     };
   };
   boot.kernelPackages = pkgs.linuxPackages_latest;
+  # Request the largest available GOP mode for logs before amdgpu loads.
+  boot.kernelParams = [ "video=efifb:auto" ];
+
+  # Wait for early amdgpu KMS before starting the LUKS prompt.
+  boot.initrd.systemd.services."systemd-cryptsetup@cryptroot" = {
+    overrideStrategy = "asDropin";
+    after = [ "systemd-modules-load.service" ];
+  };
 
   # Hardware support.
   hardware.enableRedistributableFirmware = true;
   hardware.graphics.enable = true;
   hardware.cpu.amd.updateMicrocode = true;
+  # Load amdgpu in the initrd so the LUKS prompt uses native KMS modes.
+  hardware.amdgpu.initrd.enable = true;
 
   # Networking is shared in modules/system/network.nix; only the host name is set here.
   networking.hostName = "liuchu";
