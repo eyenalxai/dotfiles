@@ -128,17 +128,26 @@ ShellRoot {
             }
 
             function readWorkspaceBlocks(text) {
+                var raw = String(text || "");
+                if (raw.trim().length === 0) {
+                    panel.resetWorkspaceBlocks();
+                    return;
+                }
+                if (raw.charAt(raw.length - 1) !== "\n") {
+                    var lastNewline = raw.lastIndexOf("\n");
+                    raw = lastNewline >= 0 ? raw.slice(0, lastNewline + 1) : "";
+                }
                 var next = {};
                 var usedBlocks = {};
                 var count = 0;
-                var lines = String(text || "").split("\n");
+                var lines = raw.split("\n");
                 for (var i = 0; i < lines.length; ++i) {
                     var fields = lines[i].split("\t");
-                    if (fields.length < 3 || fields[1] === "") {
+                    if (fields.length !== 3 || !/^[0-9]+$/.test(fields[0]) || fields[2] === "") {
                         continue;
                     }
                     var block = parseInt(fields[0], 10);
-                    if (isNaN(block) || block < 0 || usedBlocks[block] || next[fields[1]] !== undefined) {
+                    if (usedBlocks[block] || next[fields[1]] !== undefined) {
                         continue;
                     }
                     next[fields[1]] = block;

@@ -6,9 +6,9 @@ Rectangle {
 
     property string glyph: ""
     property string label: ""
-    property color foreground: "transparent"
-    property color activeColor
-    property color hoverColor
+    required property color foreground
+    required property color activeColor
+    required property color hoverColor
     property bool active: false
     property int maxLabelWidth: 160
     property bool interactive: true

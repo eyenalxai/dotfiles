@@ -41,8 +41,8 @@ assert(M.move_to_monitor == nil, "dead move_to_monitor export should be gone")
 assert(M.move_window_to_monitor == nil, "dead move_window_to_monitor export should be gone")
 
 assert(M.workspace_id(monitors[1], 3) == 3, "panel should keep block 0")
-assert(M.workspace_id(monitors[2], 1) == 11, "duplicate block must be rejected and external monitor assigned block 1")
-assert(M.workspace_id(monitors[3], 2) == 22, "truncated line must be dropped and monitor B assigned block 2")
+assert(M.workspace_id(monitors[2], 1) == slots + 1, "duplicate block must be rejected and external monitor assigned block 1")
+assert(M.workspace_id(monitors[3], 2) == 2 * slots + 2, "truncated line must be dropped and monitor B assigned block 2")
 
 local tmp = io.open(state_file .. ".tmp", "r")
 if tmp then

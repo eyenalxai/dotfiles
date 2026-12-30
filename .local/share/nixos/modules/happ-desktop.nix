@@ -8,7 +8,9 @@ in
     enable = lib.mkEnableOption "Happ proxy desktop client and TUN daemon";
 
     package = lib.mkOption {
-      type = lib.types.package;
+      type = lib.types.addCheck lib.types.package (
+        pkg: (pkg.passthru or { }) ? runtimeDeps
+      );
       default = pkgs.localPackages.happ-desktop;
       defaultText = lib.literalExpression "pkgs.localPackages.happ-desktop";
       description = "The locally packaged Happ desktop client. It must expose passthru.runtimeDeps.";

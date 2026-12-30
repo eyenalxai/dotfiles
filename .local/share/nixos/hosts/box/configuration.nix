@@ -2,6 +2,7 @@
 
 let
   luksDevice = "cryptroot";
+  luksMapper = "/dev/mapper/${luksDevice}";
   btrfsMountpoints = [
     "/"
     "/home"
@@ -23,11 +24,10 @@ in
   ]
   ++ map (mountpoint: {
     assertion =
-      config.fileSystems ? ${mountpoint}
-      && config.fileSystems.${mountpoint}.device == "/dev/mapper/cryptroot"
+      config.fileSystems.${mountpoint}.device == luksMapper
       && config.fileSystems.${mountpoint}.fsType == "btrfs"
       && lib.any (option: lib.hasPrefix "subvol=" option) config.fileSystems.${mountpoint}.options;
-    message = "Generated hardware-configuration.nix must define btrfs mountpoint ${mountpoint} on /dev/mapper/cryptroot.";
+    message = "Generated hardware-configuration.nix must define btrfs mountpoint ${mountpoint} on ${luksMapper}.";
   }) btrfsMountpoints;
 
   # Boot: preserve the existing NixOS systemd-boot setup and Windows 11 entry.

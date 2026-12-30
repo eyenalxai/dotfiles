@@ -56,7 +56,27 @@ local function write_atomic(path, content)
     os.remove(tmp)
     return false
   end
+  if dir then
+    os.execute("sync -f " .. shell_quote(dir))
+  end
   return true
+end
+
+local function read_state_lines(path)
+  local file = io.open(path, "r")
+  if not file then
+    return nil
+  end
+  local content = file:read("*a")
+  file:close()
+  if content:sub(-1) ~= "\n" then
+    content = content:match("^(.*\n)") or ""
+  end
+  local lines = {}
+  for line in content:gmatch("[^\n]+") do
+    lines[#lines + 1] = line
+  end
+  return lines
 end
 
 local host = require("host")
@@ -76,19 +96,13 @@ local written = nil
 local current = {}
 
 local function load_blocks()
-  local file = io.open(STATE_FILE, "r")
-  if not file then
+  local lines = read_state_lines(STATE_FILE)
+  if not lines then
     return
   end
 
-  local content = file:read("*a")
-  file:close()
-  if content:sub(-1) ~= "\n" then
-    content = content:match("^(.*\n)") or ""
-  end
-
   local seen_blocks = {}
-  for line in content:gmatch("[^\n]+") do
+  for _, line in ipairs(lines) do
     local block, connector, identity = line:match("^(%d+)\t([^\t]*)\t(.+)$")
     if block then
       local value = tonumber(block)
@@ -111,18 +125,12 @@ load_blocks()
 local merged = {}
 
 local function load_merged()
-  local file = io.open(MERGED_FILE, "r")
-  if not file then
+  local lines = read_state_lines(MERGED_FILE)
+  if not lines then
     return
   end
 
-  local content = file:read("*a")
-  file:close()
-  if content:sub(-1) ~= "\n" then
-    content = content:match("^(.*\n)") or ""
-  end
-
-  for line in content:gmatch("[^\n]+") do
+  for _, line in ipairs(lines) do
     local id, original, identity = line:match("^(%d+)\t(%d+)\t(.+)$")
     if id then
       local value = tonumber(id)

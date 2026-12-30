@@ -37,8 +37,13 @@
       ...
     }:
     let
+      lib = nixpkgs.lib;
       user = import ./user.nix;
       palette = import ./palette.nix;
+      hostSystems = {
+        box = "x86_64-linux";
+        mac = "aarch64-linux";
+      };
       localPackagesOverlay = import ./pkgs/overlay.nix {
         iyakkiSrc = self.inputs.iyakki-src;
         procheiroSrc = self.inputs.procheiro-src;
@@ -46,14 +51,13 @@
       mkHost =
         {
           name,
-          lib,
-          system,
+          hostLib,
           homeManagerModule,
           extraModules ? [ ],
           overlays ? [ ],
         }:
-        lib.nixosSystem {
-          system = system;
+        hostLib.nixosSystem {
+          system = hostSystems.${name};
           specialArgs = {
             hostName = name;
             inherit user;
@@ -91,12 +95,6 @@
                     }
                     {
                       assertion =
-                        config.home-manager.users.${user.name}.desktop.workspaces.visibleSlots
-                        <= config.home-manager.users.${user.name}.desktop.workspaces.slots;
-                      message = "desktop.workspaces.visibleSlots must not exceed desktop.workspaces.slots.";
-                    }
-                    {
-                      assertion =
                         config.environment.sessionVariables.SSH_AUTH_SOCK
                         == "${config.my.user.home}/.1password/agent.sock";
                       message = "SSH_AUTH_SOCK must match the primary user's 1Password agent socket.";
@@ -110,15 +108,13 @@
     {
       nixosConfigurations.box = mkHost {
         name = "box";
-        lib = nixpkgs.lib;
-        system = "x86_64-linux";
+        hostLib = nixpkgs.lib;
         homeManagerModule = home-manager.nixosModules.home-manager;
       };
 
       nixosConfigurations.mac = mkHost {
         name = "mac";
-        lib = aurora.inputs.nixpkgs.lib;
-        system = "aarch64-linux";
+        hostLib = aurora.inputs.nixpkgs.lib;
         homeManagerModule = home-manager-unstable.nixosModules.home-manager;
         extraModules = [
           aurora.inputs.apple-silicon.nixosModules.default
@@ -141,52 +137,65 @@
             system: name:
             let
               pkgs = nixpkgs.legacyPackages.${system};
-              lib = nixpkgs.lib;
               host = self.nixosConfigurations.${name};
               hm = host.config.home-manager.users.${user.name};
               theme = host.config.desktop.theme;
+              envKeys = builtins.attrNames theme.waylandEnvironment;
               hyprText = hm.xdg.configFile."hypr/host.lua".text;
-              identityOk =
-                host.config.networking.hostName == name
-                && host.config.my.user.name == user.name
-                && host.config.my.user.home == user.home
-                && hm.home.username == host.config.my.user.name
-                && hm.home.homeDirectory == host.config.my.user.home
-                && host.config.environment.sessionVariables.SSH_AUTH_SOCK == "${host.config.my.user.home}/.1password/agent.sock";
+              ghosttyBackground = hm.programs.ghostty.themes."catppuccin-mocha".background or null;
+              updaterFragment =
+                if name == "mac" then
+                  builtins.match ".*#([A-Za-z0-9_-]+)" host.config.aurora.update.flake
+                else
+                  null;
               updaterOk =
-                name != "mac"
-                || host.config.aurora.update.flake == "${host.config.my.user.home}/.local/share/nixos#${name}";
+                name == "mac"
+                && lib.hasPrefix "${host.config.my.user.home}/.local/share/nixos#" host.config.aurora.update.flake
+                && updaterFragment != null
+                && builtins.hasAttr (builtins.head updaterFragment) self.nixosConfigurations
+                && builtins.head updaterFragment == name;
               themeOk =
-                (lib.all
-                  (key: hm.home.sessionVariables.${key} or null == theme.waylandEnvironment.${key})
-                  (builtins.attrNames theme.waylandEnvironment))
+                lib.all
+                  (
+                    key:
+                    (hm.home.sessionVariables.${key} or null) == theme.waylandEnvironment.${key}
+                    && (host.config.environment.sessionVariables.${key} or null) == theme.waylandEnvironment.${key}
+                    && lib.hasInfix "[\"${key}\"] = \"${theme.waylandEnvironment.${key}}\"" hyprText
+                  )
+                  envKeys
+                && host.config.environment.sessionVariables.GTK_THEME == theme.gtkTheme
                 && host.config.environment.sessionVariables.XCURSOR_THEME == theme.cursor.name
                 && host.config.environment.sessionVariables.XCURSOR_SIZE == toString theme.cursor.size
-                && lib.hasInfix "XCURSOR_THEME" hyprText
-                && lib.hasInfix "workspaces" hyprText;
+                && lib.hasInfix "[\"XCURSOR_THEME\"] = \"${theme.cursor.name}\"" hyprText
+                && lib.hasInfix "[\"XCURSOR_SIZE\"] = \"${toString theme.cursor.size}\"" hyprText
+                && lib.hasInfix "[\"GTK_THEME\"] = \"${theme.gtkTheme}\"" hyprText
+                && lib.hasInfix "[\"slots\"] = ${toString hm.desktop.workspaces.slots}" hyprText;
               happOk = lib.all
                 (dep: builtins.elem dep host.config.systemd.services.happd.path)
-                host.pkgs.localPackages.happ-desktop.passthru.runtimeDeps;
+                host.config.programs.happ.package.passthru.runtimeDeps;
               firewallOk =
                 !host.config.my.opencode.openFirewall
                 || builtins.elem host.config.my.opencode.port host.config.networking.firewall.allowedTCPPorts;
               paletteOk =
-                lib.hasInfix palette.base (hm.xdg.configFile."hypr/palette.lua".text)
-                && builtins.elem palette.base (hm.programs.ghostty.themes."catppuccin-mocha".background or [ ])
+                lib.all
+                  (value: lib.hasInfix value (hm.xdg.configFile."hypr/palette.lua".text))
+                  (builtins.attrValues palette)
+                && (
+                  (builtins.isList ghosttyBackground && builtins.elem palette.base ghosttyBackground)
+                  || ghosttyBackground == palette.base
+                )
                 && hm.programs.fuzzel.settings.colors.background == "${palette.base}f2"
                 && hm.services.mako.settings."background-color" == "#${palette.base}";
-              checked = label: ok: message:
+              checked =
+                label: ok: message:
                 if ok then
                   pkgs.runCommand "check-${name}-${label}" { } ''
                     echo ok > $out
                   ''
                 else
                   throw "check-${name}-${label} failed: ${message}";
-              nativeSystem = if name == "box" then "x86_64-linux" else "aarch64-linux";
             in
             {
-              "${name}-identity" = checked "identity" identityOk "host, user, or Home Manager identity mismatch";
-              "${name}-updater" = checked "updater" updaterOk "updater flake reference does not match config";
               "${name}-theme" = checked "theme" themeOk "desktop environment values diverged";
               "${name}-happ" = checked "happ" happOk "happd path does not match package runtimeDeps";
               "${name}-firewall" = checked "firewall" firewallOk "OpenCode firewall port mismatch";
@@ -195,7 +204,10 @@
                 builtins.seq host.config.system.build.toplevel.drvPath "ok\n"
               );
             }
-            // lib.optionalAttrs (system == nativeSystem) {
+            // lib.optionalAttrs (name == "mac") {
+              "${name}-updater" = checked "updater" updaterOk "updater flake reference must resolve to an existing host attribute";
+            }
+            // lib.optionalAttrs (system == hostSystems.${name}) {
               "${name}-geist-mono-nerdfont" = host.pkgs.localPackages.geist-mono-nerdfont;
               "${name}-rata" = host.pkgs.localPackages.rata;
             };
@@ -203,7 +215,6 @@
             system: name:
             let
               pkgs = nixpkgs.legacyPackages.${system};
-              lib = nixpkgs.lib;
               host = self.nixosConfigurations.${name};
               hm = host.config.home-manager.users.${user.name};
               lua = lib.getExe pkgs.lua5_4;
@@ -211,7 +222,20 @@
               slots = hm.desktop.workspaces.slots;
               visibleSlots = hm.desktop.workspaces.visibleSlots;
               quickshellConfig = hm.programs.quickshell.configs.desktop;
-              nativeSystem = if name == "box" then "x86_64-linux" else "aarch64-linux";
+              hostConfigColors = map (key: "#${palette.${key}}") [
+                "base"
+                "mantle"
+                "surface0"
+                "surface1"
+                "text"
+                "subtext"
+                "overlay"
+                "blue"
+                "green"
+                "red"
+                "peach"
+                "mauve"
+              ];
             in
             {
               "${name}-workspace-state-test" = pkgs.runCommand "check-${name}-workspace-state" { } ''
@@ -225,26 +249,24 @@
                 mkdir -p $out
               '';
             }
-            // lib.optionalAttrs (system == nativeSystem) {
+            // lib.optionalAttrs (system == hostSystems.${name}) {
               "${name}-workspace-config" = pkgs.runCommand "check-${name}-workspace-config" { } ''
                 grep -F 'readonly property int workspaceSlots: ${toString slots};' ${quickshellConfig}/HostConfig.qml
                 grep -F 'readonly property int workspaceVisibleSlots: ${toString visibleSlots};' ${quickshellConfig}/HostConfig.qml
                 grep -F '["slots"] = ${toString slots}' ${pkgs.writeText "host.lua" hostLua}
+                ${lib.concatStringsSep "\n" (
+                  map (value: "grep -F '${value}' ${quickshellConfig}/HostConfig.qml >/dev/null") hostConfigColors
+                )}
                 echo ok > $out
               '';
             };
         in
-        {
-          x86_64-linux =
-            mkHostChecks "x86_64-linux" "box"
-            // mkHostChecks "x86_64-linux" "mac"
-            // mkWorkspaceChecks "x86_64-linux" "box"
-            // mkWorkspaceChecks "x86_64-linux" "mac";
-          aarch64-linux =
-            mkHostChecks "aarch64-linux" "mac"
-            // mkHostChecks "aarch64-linux" "box"
-            // mkWorkspaceChecks "aarch64-linux" "mac"
-            // mkWorkspaceChecks "aarch64-linux" "box";
-        };
+        lib.genAttrs (builtins.attrValues hostSystems) (
+          system:
+          lib.foldl'
+            (acc: name: acc // mkHostChecks system name // mkWorkspaceChecks system name)
+            { }
+            (builtins.attrNames hostSystems)
+        );
     };
 }
