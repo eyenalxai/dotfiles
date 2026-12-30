@@ -2,6 +2,14 @@
 
 let
   cfg = config.desktop.theme;
+  reservedEnvironmentKeys = [
+    "GTK_THEME"
+    "XCURSOR_THEME"
+    "XCURSOR_SIZE"
+  ];
+  waylandEnvironmentType = lib.types.addCheck (lib.types.attrsOf lib.types.str) (
+    env: !(builtins.any (key: builtins.elem key reservedEnvironmentKeys) (builtins.attrNames env))
+  );
 in
 {
   options.desktop.theme = {
@@ -43,7 +51,7 @@ in
       description = "Package providing the icon theme.";
     };
     waylandEnvironment = lib.mkOption {
-      type = lib.types.attrsOf lib.types.str;
+      type = waylandEnvironmentType;
       default = {
         QT_QPA_PLATFORM = "wayland";
         QT_QPA_PLATFORMTHEME = "xdgdesktopportal";
@@ -52,17 +60,23 @@ in
         MOZ_ENABLE_WAYLAND = "1";
         ELECTRON_OZONE_PLATFORM_HINT = "auto";
       };
-      description = "Wayland environment variables shared by NixOS, Home Manager, and Hyprland.";
+      description = "Wayland environment variables shared by NixOS, Home Manager, and Hyprland; may not shadow GTK_THEME or cursor keys.";
+    };
+    sessionVariables = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = {
+        GTK_THEME = config.desktop.theme.gtkTheme;
+        XCURSOR_THEME = config.desktop.theme.cursor.name;
+        XCURSOR_SIZE = toString config.desktop.theme.cursor.size;
+      }
+      // config.desktop.theme.waylandEnvironment;
+      readOnly = true;
+      description = "Combined desktop environment variables derived from the theme options.";
     };
   };
 
   config = {
-    environment.sessionVariables = {
-      GTK_THEME = cfg.gtkTheme;
-      XCURSOR_THEME = cfg.cursor.name;
-      XCURSOR_SIZE = toString cfg.cursor.size;
-    }
-    // cfg.waylandEnvironment;
+    environment.sessionVariables = cfg.sessionVariables;
 
     environment.systemPackages = [
       cfg.cursor.package

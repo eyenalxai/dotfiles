@@ -9,11 +9,15 @@ in
 
     package = lib.mkOption {
       type = lib.types.addCheck lib.types.package (
-        pkg: (pkg.passthru or { }) ? runtimeDeps
+        pkg:
+        let
+          deps = (pkg.passthru or { }).runtimeDeps or null;
+        in
+        builtins.isList deps && lib.all lib.isDerivation deps
       );
       default = pkgs.localPackages.happ-desktop;
       defaultText = lib.literalExpression "pkgs.localPackages.happ-desktop";
-      description = "The locally packaged Happ desktop client. It must expose passthru.runtimeDeps.";
+      description = "The locally packaged Happ desktop client. It must expose passthru.runtimeDeps as a list of packages.";
     };
   };
 

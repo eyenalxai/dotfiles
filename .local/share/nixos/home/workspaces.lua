@@ -103,7 +103,7 @@ local function load_blocks()
 
   local seen_blocks = {}
   for _, line in ipairs(lines) do
-    local block, connector, identity = line:match("^(%d+)\t([^\t]*)\t(.+)$")
+    local block, connector, identity = line:match("^(%d+)\t([^\t]*)\t([^\t]+)$")
     if block then
       local value = tonumber(block)
       if value and value >= 0 and not seen_blocks[value] and not blocks[identity] then

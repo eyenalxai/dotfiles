@@ -48,12 +48,7 @@ let
     "rgb(${toString (channel 0)}, ${toString (channel 1)}, ${toString (channel 2)})";
 
   hostLua = config.desktop.hyprland.host // {
-    env = {
-      XCURSOR_THEME = osConfig.desktop.theme.cursor.name;
-      XCURSOR_SIZE = toString osConfig.desktop.theme.cursor.size;
-      GTK_THEME = osConfig.desktop.theme.gtkTheme;
-    }
-    // osConfig.desktop.theme.waylandEnvironment;
+    env = osConfig.desktop.theme.sessionVariables;
     workspaces = {
       slots = config.desktop.workspaces.slots;
       visibleSlots = config.desktop.workspaces.visibleSlots;

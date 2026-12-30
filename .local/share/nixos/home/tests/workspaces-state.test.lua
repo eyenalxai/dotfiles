@@ -24,9 +24,9 @@ hl = {
 }
 
 local state_home = assert(os.getenv("XDG_STATE_HOME"), "XDG_STATE_HOME must be set")
-local state_dir = state_home .. "/desktop/monitors"
-assert(os.execute("mkdir -p " .. state_dir))
-local state_file = state_dir .. "/workspaces"
+local state_dir = state_home .. "/" .. workspace_config.stateDirName
+local state_file = state_dir .. "/" .. workspace_config.stateFileName
+assert(os.execute("mkdir -p '" .. state_dir .. "'"))
 local f = assert(io.open(state_file, "w"))
 f:write("0\teDP-1\tPanel\n")
 f:write("0\tHDMI-A-1\tExternalDup\n")

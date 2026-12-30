@@ -77,5 +77,5 @@
     };
   };
 
-  home.sessionVariables = osConfig.desktop.theme.waylandEnvironment;
+  home.sessionVariables = osConfig.desktop.theme.sessionVariables;
 }

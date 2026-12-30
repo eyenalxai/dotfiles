@@ -130,9 +130,4 @@ in
       clock-format = "24h";
     };
   };
-
-  home.sessionVariables = {
-    XCURSOR_THEME = theme.cursor.name;
-    XCURSOR_SIZE = toString theme.cursor.size;
-  };
 }

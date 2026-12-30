@@ -130,7 +130,6 @@ ShellRoot {
             function readWorkspaceBlocks(text) {
                 var raw = String(text || "");
                 if (raw.trim().length === 0) {
-                    panel.resetWorkspaceBlocks();
                     return;
                 }
                 if (raw.charAt(raw.length - 1) !== "\n") {
@@ -139,28 +138,26 @@ ShellRoot {
                 }
                 var next = {};
                 var usedBlocks = {};
+                var usedIdentities = {};
                 var count = 0;
                 var lines = raw.split("\n");
                 for (var i = 0; i < lines.length; ++i) {
                     var fields = lines[i].split("\t");
-                    if (fields.length !== 3 || !/^[0-9]+$/.test(fields[0]) || fields[2] === "") {
+                    if (fields.length !== 3 || !/^[0-9]+$/.test(fields[0]) || fields[1] === "" || fields[2] === "") {
                         continue;
                     }
                     var block = parseInt(fields[0], 10);
-                    if (usedBlocks[block] || next[fields[1]] !== undefined) {
+                    if (usedBlocks[block] || next[fields[1]] !== undefined || usedIdentities[fields[2]]) {
                         continue;
                     }
                     next[fields[1]] = block;
                     usedBlocks[block] = true;
+                    usedIdentities[fields[2]] = true;
                     count += 1;
                 }
                 if (count > 0) {
                     panel.workspaceBlocks = next;
                 }
-            }
-
-            function resetWorkspaceBlocks() {
-                panel.workspaceBlocks = {};
             }
 
             readonly property color cBase: hostConfig.cBase
@@ -702,7 +699,6 @@ ShellRoot {
                 printErrors: false
                 onFileChanged: reload()
                 onLoaded: panel.readWorkspaceBlocks(text())
-                onLoadFailed: panel.resetWorkspaceBlocks()
             }
 
             Connections {

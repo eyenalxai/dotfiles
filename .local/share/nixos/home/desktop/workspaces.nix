@@ -1,8 +1,17 @@
 { config, lib, ... }:
 
 let
-  pathString = lib.types.addCheck lib.types.str (
-    value: builtins.match "[A-Za-z0-9._/-]+" value != null
+  segment = "[A-Za-z0-9._-]+";
+  directoryString = lib.types.addCheck lib.types.str (
+    value:
+    let
+      parts = lib.splitString "/" value;
+    in
+    value != ""
+    && lib.all (part: part != "" && part != "." && part != ".." && builtins.match segment part != null) parts
+  );
+  fileName = lib.types.addCheck lib.types.str (
+    value: builtins.match segment value != null && value != "." && value != ".."
   );
 in
 {
@@ -18,17 +27,17 @@ in
       description = "Number of workspace buttons always visible per monitor in the bar (1-10).";
     };
     stateDirName = lib.mkOption {
-      type = pathString;
+      type = directoryString;
       default = "desktop/monitors";
-      description = "Safe path under XDG_STATE_HOME used for monitor workspace assignments.";
+      description = "Safe relative directory under XDG_STATE_HOME used for monitor workspace assignments.";
     };
     stateFileName = lib.mkOption {
-      type = pathString;
+      type = fileName;
       default = "workspaces";
       description = "Safe file name holding monitor identity to workspace block assignments.";
     };
     mergedFileName = lib.mkOption {
-      type = pathString;
+      type = fileName;
       default = "workspaces-merged";
       description = "Safe file name holding workspace merge origins.";
     };

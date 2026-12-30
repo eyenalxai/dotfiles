@@ -40,6 +40,7 @@
       lib = nixpkgs.lib;
       user = import ./user.nix;
       palette = import ./palette.nix;
+      paletteQml = import ./palette-qml.nix;
       hostSystems = {
         box = "x86_64-linux";
         mac = "aarch64-linux";
@@ -140,9 +141,29 @@
               host = self.nixosConfigurations.${name};
               hm = host.config.home-manager.users.${user.name};
               theme = host.config.desktop.theme;
-              envKeys = builtins.attrNames theme.waylandEnvironment;
               hyprText = hm.xdg.configFile."hypr/host.lua".text;
-              ghosttyBackground = hm.programs.ghostty.themes."catppuccin-mocha".background or null;
+              paletteText = hm.xdg.configFile."hypr/palette.lua".text;
+              ghosttyTheme = hm.programs.ghostty.themes."catppuccin-mocha";
+              ghosttyBackground = ghosttyTheme.background or null;
+              ghosttyExpectedPalette = [
+                "0=#${palette.surface1}"
+                "1=#${palette.red}"
+                "2=#${palette.green}"
+                "3=#${palette.yellow}"
+                "4=#${palette.blue}"
+                "5=#${palette.pink}"
+                "6=#${palette.teal}"
+                "7=#${palette.subtext1}"
+                "8=#${palette.surface2}"
+                "9=#${palette.red}"
+                "10=#${palette.green}"
+                "11=#${palette.yellow}"
+                "12=#${palette.blue}"
+                "13=#${palette.pink}"
+                "14=#${palette.teal}"
+                "15=#${palette.subtext}"
+              ];
+              colorValueMatches = expected: actual: actual == expected || (builtins.isList actual && actual == [ expected ]);
               updaterFragment =
                 if name == "mac" then
                   builtins.match ".*#([A-Za-z0-9_-]+)" host.config.aurora.update.flake
@@ -158,34 +179,47 @@
                 lib.all
                   (
                     key:
-                    (hm.home.sessionVariables.${key} or null) == theme.waylandEnvironment.${key}
-                    && (host.config.environment.sessionVariables.${key} or null) == theme.waylandEnvironment.${key}
-                    && lib.hasInfix "[\"${key}\"] = \"${theme.waylandEnvironment.${key}}\"" hyprText
+                    (hm.home.sessionVariables.${key} or null) == theme.sessionVariables.${key}
+                    && (host.config.environment.sessionVariables.${key} or null) == theme.sessionVariables.${key}
+                    && lib.hasInfix "[\"${key}\"] = \"${theme.sessionVariables.${key}}\"" hyprText
                   )
-                  envKeys
-                && host.config.environment.sessionVariables.GTK_THEME == theme.gtkTheme
-                && host.config.environment.sessionVariables.XCURSOR_THEME == theme.cursor.name
-                && host.config.environment.sessionVariables.XCURSOR_SIZE == toString theme.cursor.size
-                && lib.hasInfix "[\"XCURSOR_THEME\"] = \"${theme.cursor.name}\"" hyprText
-                && lib.hasInfix "[\"XCURSOR_SIZE\"] = \"${toString theme.cursor.size}\"" hyprText
-                && lib.hasInfix "[\"GTK_THEME\"] = \"${theme.gtkTheme}\"" hyprText
+                  (builtins.attrNames theme.sessionVariables)
+                && hm.gtk.theme.name == theme.gtkTheme
+                && hm.gtk.cursorTheme.name == theme.cursor.name
+                && hm.home.pointerCursor.name == theme.cursor.name
+                && hm.dconf.settings."org/gnome/desktop/interface"."gtk-theme" == theme.gtkTheme
+                && hm.dconf.settings."org/gnome/desktop/interface"."cursor-theme" == theme.cursor.name
                 && lib.hasInfix "[\"slots\"] = ${toString hm.desktop.workspaces.slots}" hyprText;
-              happOk = lib.all
-                (dep: builtins.elem dep host.config.systemd.services.happd.path)
-                host.config.programs.happ.package.passthru.runtimeDeps;
+              happOk =
+                !host.config.programs.happ.enable
+                || lib.all
+                  (dep: builtins.elem dep host.config.systemd.services.happd.path)
+                  host.config.programs.happ.package.passthru.runtimeDeps;
               firewallOk =
                 !host.config.my.opencode.openFirewall
                 || builtins.elem host.config.my.opencode.port host.config.networking.firewall.allowedTCPPorts;
               paletteOk =
                 lib.all
-                  (value: lib.hasInfix value (hm.xdg.configFile."hypr/palette.lua".text))
-                  (builtins.attrValues palette)
-                && (
-                  (builtins.isList ghosttyBackground && builtins.elem palette.base ghosttyBackground)
-                  || ghosttyBackground == palette.base
-                )
+                  (key: lib.hasInfix "[\"${key}\"] = \"${palette.${key}}\"" paletteText)
+                  (builtins.attrNames palette)
+                && colorValueMatches palette.base ghosttyBackground
+                && ghosttyTheme.palette == ghosttyExpectedPalette
+                && colorValueMatches palette.text ghosttyTheme.foreground
+                && colorValueMatches palette.rosewater ghosttyTheme."cursor-color"
+                && colorValueMatches palette.selection ghosttyTheme."selection-background"
+                && colorValueMatches palette.text ghosttyTheme."selection-foreground"
                 && hm.programs.fuzzel.settings.colors.background == "${palette.base}f2"
-                && hm.services.mako.settings."background-color" == "#${palette.base}";
+                && hm.programs.fuzzel.settings.colors.text == "${palette.text}ff"
+                && hm.programs.fuzzel.settings.colors.match == "${palette.blue}ff"
+                && hm.programs.fuzzel.settings.colors.selection == "${palette.surface1}ff"
+                && hm.programs.fuzzel.settings.colors."selection-text" == "${palette.text}ff"
+                && hm.programs.fuzzel.settings.colors."selection-match" == "${palette.lavender}ff"
+                && hm.programs.fuzzel.settings.colors.counter == "${palette.subtext}ff"
+                && hm.programs.fuzzel.settings.colors.border == "${palette.blue}ff"
+                && hm.services.mako.settings."background-color" == "#${palette.base}"
+                && hm.services.mako.settings."text-color" == "#${palette.text}"
+                && hm.services.mako.settings."border-color" == "#${palette.blue}"
+                && hm.services.mako.settings."progress-color" == "#${palette.blue}";
               checked =
                 label: ok: message:
                 if ok then
@@ -222,20 +256,6 @@
               slots = hm.desktop.workspaces.slots;
               visibleSlots = hm.desktop.workspaces.visibleSlots;
               quickshellConfig = hm.programs.quickshell.configs.desktop;
-              hostConfigColors = map (key: "#${palette.${key}}") [
-                "base"
-                "mantle"
-                "surface0"
-                "surface1"
-                "text"
-                "subtext"
-                "overlay"
-                "blue"
-                "green"
-                "red"
-                "peach"
-                "mauve"
-              ];
             in
             {
               "${name}-workspace-state-test" = pkgs.runCommand "check-${name}-workspace-state" { } ''
@@ -255,7 +275,9 @@
                 grep -F 'readonly property int workspaceVisibleSlots: ${toString visibleSlots};' ${quickshellConfig}/HostConfig.qml
                 grep -F '["slots"] = ${toString slots}' ${pkgs.writeText "host.lua" hostLua}
                 ${lib.concatStringsSep "\n" (
-                  map (value: "grep -F '${value}' ${quickshellConfig}/HostConfig.qml >/dev/null") hostConfigColors
+                  lib.mapAttrsToList (
+                    key: value: "grep -F 'readonly property color ${key}: \"#${value}\";' ${quickshellConfig}/HostConfig.qml >/dev/null"
+                  ) paletteQml
                 )}
                 echo ok > $out
               '';

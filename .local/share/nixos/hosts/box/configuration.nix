@@ -24,7 +24,9 @@ in
   ]
   ++ map (mountpoint: {
     assertion =
-      config.fileSystems.${mountpoint}.device == luksMapper
+      config.fileSystems.${mountpoint} ? device
+      && config.fileSystems.${mountpoint} ? fsType
+      && config.fileSystems.${mountpoint}.device == luksMapper
       && config.fileSystems.${mountpoint}.fsType == "btrfs"
       && lib.any (option: lib.hasPrefix "subvol=" option) config.fileSystems.${mountpoint}.options;
     message = "Generated hardware-configuration.nix must define btrfs mountpoint ${mountpoint} on ${luksMapper}.";
