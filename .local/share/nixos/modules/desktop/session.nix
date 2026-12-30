@@ -1,7 +1,7 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
-  # Shared Hyprland/UWSM session and greetd autologin for liuchu and aurora.
+  # Shared Hyprland/UWSM session and greetd autologin for box and mac.
   programs.hyprland = {
     enable = true;
     withUWSM = true;
@@ -14,7 +14,7 @@
     settings = {
       initial_session = {
         command = "${pkgs.uwsm}/bin/uwsm start -e -D Hyprland hyprland.desktop";
-        user = "gec";
+        user = config.my.user.name;
       };
       default_session = {
         command = "${pkgs.greetd}/bin/agreety --cmd ${pkgs.bash}/bin/bash";

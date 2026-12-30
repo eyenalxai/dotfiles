@@ -8,10 +8,16 @@ in
     enable = lib.mkEnableOption "Happ proxy desktop client and TUN daemon";
 
     package = lib.mkOption {
-      type = lib.types.package;
+      type = lib.types.addCheck lib.types.package (
+        pkg:
+        let
+          deps = (pkg.passthru or { }).runtimeDeps or null;
+        in
+        builtins.isList deps && lib.all lib.isDerivation deps
+      );
       default = pkgs.localPackages.happ-desktop;
       defaultText = lib.literalExpression "pkgs.localPackages.happ-desktop";
-      description = "The locally packaged Happ desktop client.";
+      description = "The locally packaged Happ desktop client. It must expose passthru.runtimeDeps as a list of packages.";
     };
   };
 
@@ -48,13 +54,7 @@ in
       after = [ "network.target" ];
       wantedBy = [ "multi-user.target" ];
       restartTriggers = [ cfg.package ];
-      path = with pkgs; [
-        coreutils
-        iproute2
-        iptables
-        procps
-        net-tools
-      ];
+      path = cfg.package.passthru.runtimeDeps;
       serviceConfig = {
         Type = "simple";
         User = "root";

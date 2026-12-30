@@ -6,7 +6,9 @@ Rectangle {
 
     property string glyph: ""
     property string label: ""
-    property color foreground: "#cdd6f4"
+    required property color foreground
+    required property color activeColor
+    required property color hoverColor
     property bool active: false
     property int maxLabelWidth: 160
     property bool interactive: true
@@ -22,7 +24,7 @@ Rectangle {
     implicitHeight: 26
     implicitWidth: Math.max(30, content.implicitWidth + 18)
     radius: 6
-    color: root.active ? "#45475a" : (root.hovered ? "#313244" : "transparent")
+    color: root.active ? root.activeColor : (root.hovered ? root.hoverColor : "transparent")
 
     Behavior on color {
         ColorAnimation { duration: 120 }

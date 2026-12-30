@@ -54,6 +54,10 @@ let
   # They are duplicated here because the upstream source is fetched as a fixed-output derivation.
   ghosttyVersion = "1.4.0-main+83fb956";
   aroccGithub = "git+https://github.com/Vexu/arocc#d0c8c4d9c55daa7ef6e40cf0f630a5b5e900989b";
+  zigTarget =
+    if stdenvNoCC.hostPlatform.isDarwin
+    then "${stdenvNoCC.hostPlatform.parsed.cpu.name}-macos"
+    else "${stdenvNoCC.hostPlatform.parsed.cpu.name}-linux-gnu.2.31";
 
   ghosttyVtTarball = fetchurl {
     url = "https://tip.files.ghostty.org/83fb95624b0439ee660c2679b43b38c8b63769cd/libghostty-vt-source.tar.gz";
@@ -95,7 +99,7 @@ let
         -Demit-lib-vt=true \
         -Doptimize=ReleaseFast \
         -Dsimd=true \
-        -Dtarget=x86_64-linux-gnu.2.31 \
+        -Dtarget=${zigTarget} \
         -Dcpu=baseline \
         -Dversion-string=${ghosttyVersion} \
         -Dapp-runtime=none \

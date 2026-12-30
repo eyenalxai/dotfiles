@@ -23,7 +23,12 @@ stdenvNoCC.mkDerivation {
     runHook preBuild
 
     work="$(mktemp -d)"
-    cp ${geist-font}/share/fonts/opentype/GeistMono-*.otf "$work"/
+    otfs=(${geist-font}/share/fonts/opentype/GeistMono-*.otf)
+    if [ ! -e "''${otfs[0]}" ]; then
+      echo "geist-mono-nerdfont: OTF source missing; expected GeistMono-*.otf from ${geist-font}" >&2
+      exit 1
+    fi
+    cp "''${otfs[@]}" "$work"/
     chmod u+w "$work"/*.otf
     mkdir -p patched
 

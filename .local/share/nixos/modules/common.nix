@@ -1,5 +1,6 @@
 {
   imports = [
+    ./user.nix
     ./system/base.nix
     ./system/network.nix
     ./system/shell.nix

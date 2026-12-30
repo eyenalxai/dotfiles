@@ -1,7 +1,8 @@
--- Hyprland 0.57.2 Lua configuration for liuchu and aurora.
+-- Hyprland 0.57.2 Lua configuration for box and mac.
 
 package.path = package.path .. ";" .. (os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or "") .. "/.config")) .. "/hypr/?.lua"
 local host = require("host")
+local palette = require("palette")
 
 local terminal = "uwsm app -- ghostty"
 local launcher = "uwsm app -- fuzzel"
@@ -40,14 +41,9 @@ hl.monitor({
 ---- ENVIRONMENT VARIABLES ----
 -------------------------------
 
-hl.env("XCURSOR_THEME", "Adwaita")
-hl.env("XCURSOR_SIZE", "24")
-hl.env("QT_QPA_PLATFORM", "wayland")
-hl.env("QT_QPA_PLATFORMTHEME", "xdgdesktopportal")
-hl.env("GDK_BACKEND", "wayland")
-hl.env("NIXOS_OZONE_WL", "1")
-hl.env("MOZ_ENABLE_WAYLAND", "1")
-hl.env("ELECTRON_OZONE_PLATFORM_HINT", "auto")
+for name, value in pairs(host.env) do
+    hl.env(name, value)
+end
 
 -----------------------
 ---- LOOK AND FEEL ----
@@ -61,8 +57,8 @@ hl.config({
         border_size = 2,
 
         col = {
-            active_border   = { colors = { "rgba(89b4faff)", "rgba(cba6f7ff)" }, angle = 45 },
-            inactive_border = "rgba(45475aee)",
+            active_border   = { colors = { "rgba(" .. palette.blue .. "ff)", "rgba(" .. palette.mauve .. "ff)" }, angle = 45 },
+            inactive_border = "rgba(" .. palette.surface1 .. "ee)",
         },
 
         resize_on_border = true,
@@ -81,7 +77,7 @@ hl.config({
             enabled      = true,
             range        = 4,
             render_power = 3,
-            color        = 0xee1a1a1a,
+            color        = tonumber("ee" .. palette.shadow, 16),
         },
 
         blur = {
@@ -195,7 +191,7 @@ hl.bind(mainMod .. " + Q",      hl.dsp.window.close())
 hl.bind(mainMod .. " + F",      hl.dsp.window.fullscreen())
 hl.bind(mainMod .. " + SHIFT + F", hl.dsp.window.float({ action = "toggle" }))
 
-for i = 1, 10 do
+for i = 1, host.workspaces.slots do
     local key = i % 10
     hl.bind(mainMod .. " + " .. key,         workspaces.focus(i))
     hl.bind(mainMod .. " + SHIFT + " .. key, workspaces.move_window(i))

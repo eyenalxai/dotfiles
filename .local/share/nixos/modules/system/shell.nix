@@ -1,4 +1,4 @@
-{ pkgs, ... }:
+{ config, pkgs, ... }:
 
 {
   # zsh is the default login shell; existing sessions keep their current shell
@@ -9,5 +9,5 @@
     promptInit = "";
   };
 
-  users.users.gec.shell = pkgs.zsh;
+  users.users.${config.my.user.name}.shell = pkgs.zsh;
 }

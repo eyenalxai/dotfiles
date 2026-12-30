@@ -1,8 +1,20 @@
-# Aurora host configuration entrypoint. The installer-generated machine.nix
+# mac host configuration entrypoint. The installer-generated machine.nix
 # holds filesystem identities and profile defaults; keep it unchanged across
 # normal configuration changes and import it alongside the shared modules.
+{ config, lib, pkgs, hostName, ... }:
+
 {
   imports = [ ./machine.nix ];
+
+  assertions = [
+    {
+      assertion =
+        config.aurora.imageLayout.rootUUID != ""
+        && config.aurora.imageLayout.bootUUID != ""
+        && config.aurora.imageLayout.efiUUID != "";
+      message = "Generated machine.nix must define root, boot, and EFI image UUIDs.";
+    }
+  ];
 
   # Bootloader: GRUB via Aurora's pinned defaults, recorded explicitly.
   boot.loader.grub.enable = true;
@@ -23,7 +35,7 @@
   boot.loader.efi.canTouchEfiVariables = false;
   boot.loader.efi.efiSysMountPoint = "/boot/efi";
 
-  networking.hostName = "aurora";
+  networking.hostName = hostName;
   aurora.firstboot.passwordHooks = false;
 
   # OpenSSH starts at boot through Aurora's declarative option; key-only auth
@@ -31,7 +43,7 @@
   aurora.openssh.startAtBoot = true;
 
   # Aurora updates read and write this flake at its home-directory path.
-  aurora.update.flake = "/home/gec/.local/share/nixos#aurora";
+  aurora.update.flake = "${config.my.user.home}/.local/share/nixos#${config.networking.hostName}";
 
   # Non-shared desktop extras are explicitly disabled while the required
   # Apple hardware support stays inherited from the Aurora modules:
@@ -45,9 +57,4 @@
   aurora.wifiFirmware.followMacOS = false;
   aurora.wifisync.enable = false;
   environment.etc."NetworkManager/conf.d/80-aurora-neo-mt7932.conf".enable = false;
-
-  users.users."gec" = {
-    isNormalUser = true;
-    extraGroups = [ "wheel" "video" "render" "audio" "input" "bluetooth" ];
-  };
 }

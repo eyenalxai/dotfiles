@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ config, pkgs, lib, ... }:
 
 let
   fzfTabRev = "24105b15714bfec37989ed5c5b6e60f572253019";
@@ -84,7 +84,7 @@ in
       '')
     ];
     envExtra = ''
-      export SSH_AUTH_SOCK="''${SSH_AUTH_SOCK:-/home/gec/.1password/agent.sock}"
+      export SSH_AUTH_SOCK="''${SSH_AUTH_SOCK:-${config.home.homeDirectory}/.1password/agent.sock}"
     '';
   };
 

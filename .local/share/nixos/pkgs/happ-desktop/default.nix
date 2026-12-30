@@ -88,6 +88,10 @@ stdenv.mkDerivation (finalAttrs: {
   dontConfigure = true;
   dontBuild = true;
 
+  passthru = {
+    inherit (finalAttrs) runtimeDeps;
+  };
+
   installPhase = ''
     runHook preInstall
 

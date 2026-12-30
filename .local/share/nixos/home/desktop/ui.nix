@@ -1,5 +1,9 @@
-{ pkgs, ... }:
+{ osConfig, pkgs, ... }:
 
+let
+  palette = import ../../palette.nix;
+  theme = osConfig.desktop.theme;
+in
 {
   xdg.mimeApps = {
     enable = true;
@@ -39,14 +43,14 @@
         anchor = "center";
       };
       colors = {
-        background = "1e1e2ef2";
-        text = "cdd6f4ff";
-        match = "89b4faff";
-        selection = "45475aff";
-        "selection-text" = "cdd6f4ff";
-        "selection-match" = "b4befeff";
-        counter = "a6adc8ff";
-        border = "89b4faff";
+        background = "${palette.base}f2";
+        text = "${palette.text}ff";
+        match = "${palette.blue}ff";
+        selection = "${palette.surface1}ff";
+        "selection-text" = "${palette.text}ff";
+        "selection-match" = "${palette.lavender}ff";
+        counter = "${palette.subtext}ff";
+        border = "${palette.blue}ff";
       };
       border = {
         width = 2;
@@ -59,10 +63,10 @@
     enable = true;
     settings = {
       font = "GeistMono Nerd Font 10";
-      "background-color" = "#1e1e2e";
-      "text-color" = "#cdd6f4";
-      "border-color" = "#89b4fa";
-      "progress-color" = "#89b4fa";
+      "background-color" = "#${palette.base}";
+      "text-color" = "#${palette.text}";
+      "border-color" = "#${palette.blue}";
+      "progress-color" = "#${palette.blue}";
       "border-size" = 2;
       "border-radius" = 8;
       "padding" = 12;
@@ -86,17 +90,17 @@
       size = 11;
     };
     theme = {
-      name = "Adwaita-dark";
-      package = pkgs.gnome-themes-extra;
+      name = theme.gtkTheme;
+      package = theme.gtkThemePackage;
     };
     iconTheme = {
-      name = "Adwaita";
-      package = pkgs.adwaita-icon-theme;
+      name = theme.iconTheme;
+      package = theme.iconThemePackage;
     };
     cursorTheme = {
-      name = "Adwaita";
-      package = pkgs.adwaita-icon-theme;
-      size = 24;
+      name = theme.cursor.name;
+      package = theme.cursor.package;
+      size = theme.cursor.size;
     };
   };
 
@@ -109,26 +113,21 @@
     enable = true;
     gtk.enable = true;
     x11.enable = false;
-    name = "Adwaita";
-    package = pkgs.adwaita-icon-theme;
-    size = 24;
+    name = theme.cursor.name;
+    package = theme.cursor.package;
+    size = theme.cursor.size;
   };
 
   dconf.settings = {
     "org/gnome/desktop/interface" = {
       color-scheme = "prefer-dark";
-      gtk-theme = "Adwaita-dark";
-      icon-theme = "Adwaita";
-      cursor-theme = "Adwaita";
-      cursor-size = 24;
+      gtk-theme = theme.gtkTheme;
+      icon-theme = theme.iconTheme;
+      cursor-theme = theme.cursor.name;
+      cursor-size = theme.cursor.size;
       font-name = "Geist 11";
       monospace-font-name = "GeistMono Nerd Font 11";
       clock-format = "24h";
     };
-  };
-
-  home.sessionVariables = {
-    XCURSOR_THEME = "Adwaita";
-    XCURSOR_SIZE = "24";
   };
 }

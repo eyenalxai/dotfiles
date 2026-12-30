@@ -32,11 +32,15 @@ let
     buildPhase = ''
       runHook preBuild
       export BUN_INSTALL_CACHE_DIR=$(mktemp -d)
+      # Keep the dependency set platform-independent across both hosts.
       bun install \
         --frozen-lockfile \
         --ignore-scripts \
         --no-progress \
-        --production
+        --production \
+        --os='*' \
+        --cpu='*' \
+        --libc='*'
       runHook postBuild
     '';
 

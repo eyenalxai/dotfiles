@@ -84,8 +84,8 @@ ShellRoot {
                 return name.length >= 2 ? name.slice(0, 2).toUpperCase() : "--";
             }
 
-            readonly property int workspaceSlots: 10
-            readonly property int workspaceVisibleSlots: 5
+            readonly property int workspaceSlots: hostConfig.workspaceSlots
+            readonly property int workspaceVisibleSlots: hostConfig.workspaceVisibleSlots
             property var workspaceBlocks: ({})
             readonly property string screenName: panel.modelData && panel.modelData.name ? String(panel.modelData.name) : ""
             readonly property var panelMonitor: {
@@ -128,29 +128,55 @@ ShellRoot {
             }
 
             function readWorkspaceBlocks(text) {
+                var raw = String(text || "");
+                if (raw.trim().length === 0) {
+                    return;
+                }
+                if (raw.charAt(raw.length - 1) !== "\n") {
+                    var lastNewline = raw.lastIndexOf("\n");
+                    raw = lastNewline >= 0 ? raw.slice(0, lastNewline + 1) : "";
+                }
                 var next = {};
-                var lines = String(text || "").split("\n");
+                var usedBlocks = {};
+                var usedIdentities = {};
+                var usedConnectors = {};
+                var count = 0;
+                var lines = raw.split("\n");
                 for (var i = 0; i < lines.length; ++i) {
                     var fields = lines[i].split("\t");
-                    if (fields.length >= 3 && fields[1] !== "") {
-                        next[fields[1]] = parseInt(fields[0], 10);
+                    if (fields.length !== 3 || !/^[0-9]+$/.test(fields[0]) || fields[2] === "") {
+                        continue;
                     }
+                    var block = parseInt(fields[0], 10);
+                    if (usedBlocks[block] || usedIdentities[fields[2]]
+                        || (fields[1] !== "" && usedConnectors[fields[1]])) {
+                        continue;
+                    }
+                    if (fields[1] !== "") {
+                        next[fields[1]] = block;
+                        usedConnectors[fields[1]] = true;
+                    }
+                    usedBlocks[block] = true;
+                    usedIdentities[fields[2]] = true;
+                    count += 1;
                 }
-                panel.workspaceBlocks = next;
+                if (count > 0) {
+                    panel.workspaceBlocks = next;
+                }
             }
 
-            readonly property color cBase: "#1e1e2e"
-            readonly property color cMantle: "#181825"
-            readonly property color cSurface0: "#313244"
-            readonly property color cSurface1: "#45475a"
-            readonly property color cText: "#cdd6f4"
-            readonly property color cSubtext: "#a6adc8"
-            readonly property color cOverlay: "#6c7086"
-            readonly property color cBlue: "#89b4fa"
-            readonly property color cGreen: "#a6e3a1"
-            readonly property color cRed: "#f38ba8"
-            readonly property color cPeach: "#fab387"
-            readonly property color cMauve: "#cba6f7"
+            readonly property color cBase: hostConfig.cBase
+            readonly property color cMantle: hostConfig.cMantle
+            readonly property color cSurface0: hostConfig.cSurface0
+            readonly property color cSurface1: hostConfig.cSurface1
+            readonly property color cText: hostConfig.cText
+            readonly property color cSubtext: hostConfig.cSubtext
+            readonly property color cOverlay: hostConfig.cOverlay
+            readonly property color cBlue: hostConfig.cBlue
+            readonly property color cGreen: hostConfig.cGreen
+            readonly property color cRed: hostConfig.cRed
+            readonly property color cPeach: hostConfig.cPeach
+            readonly property color cMauve: hostConfig.cMauve
 
             function readNetworkStatus(text) {
                 var line = String(text || "").split("\n")[0];
@@ -290,6 +316,8 @@ ShellRoot {
 
                     BarButton {
                         glyph: "\uf0c9"
+                        activeColor: panel.cSurface1
+                        hoverColor: panel.cSurface0
                         foreground: panel.cText
                         onActivated: Quickshell.execDetached(["uwsm", "app", "--", "fuzzel"])
                     }
@@ -472,12 +500,16 @@ ShellRoot {
                         glyph: panel.netGlyph
                         label: panel.netLabel
                         maxLabelWidth: 130
+                        activeColor: panel.cSurface1
+                        hoverColor: panel.cSurface0
                         foreground: panel.netConnected ? panel.cBlue : panel.cOverlay
                     }
 
                     BarButton {
                         glyph: "\uf293"
                         label: panel.btLabel
+                        activeColor: panel.cSurface1
+                        hoverColor: panel.cSurface0
                         foreground: panel.btColor
                         onActivated: Quickshell.execDetached(["adw-bluetooth"])
                         onSecondaryActivated: {
@@ -491,6 +523,8 @@ ShellRoot {
                     BarButton {
                         visible: root.batteryPresent
                         glyph: root.batteryGlyph
+                        activeColor: panel.cSurface1
+                        hoverColor: panel.cSurface0
                         foreground: root.batteryLow ? panel.cRed : (root.batteryCharging ? panel.cBlue : panel.cText)
                         interactive: false
                         Layout.preferredWidth: 30
@@ -499,6 +533,8 @@ ShellRoot {
                     BarButton {
                         glyph: panel.volumeMuted ? "\uf026" : (panel.volumePercent < 50 ? "\uf027" : "\uf028")
                         label: panel.volumeAvailable ? (panel.volumeMuted ? "muted" : panel.volumePercent + "%") : "--"
+                        activeColor: panel.cSurface1
+                        hoverColor: panel.cSurface0
                         foreground: panel.volumeMuted ? panel.cRed : panel.cText
                         onActivated: Quickshell.execDetached(["pwvucontrol"])
                         onSecondaryActivated: {
@@ -529,6 +565,8 @@ ShellRoot {
                         label: panel.keyboardBadge
                         maxLabelWidth: 40
                         visible: panel.keyboardLayoutCount > 1
+                        activeColor: panel.cSurface1
+                        hoverColor: panel.cSurface0
                         foreground: panel.keyboardLayoutName.length === 0 ? panel.cOverlay : (panel.keyboardRussian ? panel.cBlue : panel.cText)
                         onActivated: panel.cycleKeyboardLayout()
                     }
@@ -566,6 +604,8 @@ ShellRoot {
 
                     BarButton {
                         glyph: "\uf011"
+                        activeColor: panel.cSurface1
+                        hoverColor: panel.cSurface0
                         foreground: panel.cPeach
                         onActivated: Quickshell.execDetached(["desktop-power-menu"])
                     }
@@ -659,12 +699,11 @@ ShellRoot {
             }
 
             FileView {
-                path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/desktop/monitors/workspaces"
+                path: (Quickshell.env("XDG_STATE_HOME") || (Quickshell.env("HOME") + "/.local/state")) + "/" + hostConfig.workspaceStateDirName + "/" + hostConfig.workspaceStateFileName
                 watchChanges: true
                 printErrors: false
                 onFileChanged: reload()
                 onLoaded: panel.readWorkspaceBlocks(text())
-                onLoadFailed: panel.readWorkspaceBlocks("")
             }
 
             Connections {

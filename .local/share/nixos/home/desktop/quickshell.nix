@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let
+  paletteQml = import ../../palette-qml.nix;
   networkStatus = pkgs.writeShellApplication {
     name = "desktop-network-status";
     runtimeInputs = [
@@ -88,6 +89,15 @@ let
 
     QtObject {
         readonly property bool showBattery: ${lib.boolToString config.desktop.quickshell.showBattery};
+        readonly property int workspaceSlots: ${toString config.desktop.workspaces.slots};
+        readonly property int workspaceVisibleSlots: ${toString config.desktop.workspaces.visibleSlots};
+        readonly property string workspaceStateDirName: "${config.desktop.workspaces.stateDirName}";
+        readonly property string workspaceStateFileName: "${config.desktop.workspaces.stateFileName}";
+        ${lib.concatStringsSep "\n" (
+          lib.mapAttrsToList (
+            key: value: "        readonly property color ${key}: \"#${value}\";"
+          ) paletteQml
+        )}
     }
     HOST_CONFIG_EOF
   '';
