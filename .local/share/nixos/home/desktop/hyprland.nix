@@ -85,6 +85,7 @@ in
     hyprpolkitagent
     powerMenu
     screenshot
+    pkgs.localPackages.desktop-volume
     pkgs.nautilus
     pkgs.telegram-desktop
   ];

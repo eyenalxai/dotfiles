@@ -21,6 +21,7 @@ in
     blood = blood;
     browse = final.callPackage ./browse { };
     bun = final.callPackage ./bun { };
+    desktop-volume = final.callPackage ./desktop-volume { };
     geist-font = final.callPackage ./geist-font { };
     geist-mono-nerdfont = final.callPackage ./geist-mono-nerdfont { };
     happ-desktop = final.callPackage ./happ-desktop { };
