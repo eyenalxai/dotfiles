@@ -538,25 +538,18 @@ ShellRoot {
                         foreground: panel.volumeMuted ? panel.cRed : panel.cText
                         onActivated: Quickshell.execDetached(["pwvucontrol"])
                         onSecondaryActivated: {
-                            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+                            Quickshell.execDetached(["desktop-volume.blood", "mute"]);
                             volumeRefreshDelay.restart();
                         }
                         onTertiaryActivated: {
-                            Quickshell.execDetached(["wpctl", "set-mute", "@DEFAULT_AUDIO_SINK@", "toggle"]);
+                            Quickshell.execDetached(["desktop-volume.blood", "mute"]);
                             volumeRefreshDelay.restart();
                         }
                         onWheelScrolled: (delta) => {
                             if (!panel.volumeAvailable) {
                                 return;
                             }
-                            Quickshell.execDetached([
-                                "wpctl",
-                                "set-volume",
-                                "-l",
-                                "1.0",
-                                "@DEFAULT_AUDIO_SINK@",
-                                delta > 0 ? "5%+" : "5%-"
-                            ]);
+                            Quickshell.execDetached(["desktop-volume.blood", delta > 0 ? "up" : "down"]);
                             volumeRefreshDelay.restart();
                         }
                     }
