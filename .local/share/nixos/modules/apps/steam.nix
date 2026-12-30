@@ -11,8 +11,14 @@
     }
   ];
 
+  programs.gamescope.enable = true;
+
   programs.steam = {
     enable = true;
     extraCompatPackages = [ pkgs.localPackages.proton-ge ];
+    extraPackages = [
+      pkgs.mangohud
+      pkgs.gamescope
+    ];
   };
 }
