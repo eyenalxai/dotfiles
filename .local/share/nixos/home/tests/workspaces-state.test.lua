@@ -1,13 +1,10 @@
-local slots = 10
-package.loaded.host = {
-  workspaces = {
-    slots = slots,
-    visibleSlots = 5,
-    stateDirName = "desktop/monitors",
-    stateFileName = "workspaces",
-    mergedFileName = "workspaces-merged",
-  },
-}
+package.path = "./?.lua;" .. package.path
+local host = require("host")
+local workspace_config = assert(host.workspaces, "generated host.lua must include workspaces config")
+local slots = assert(workspace_config.slots, "workspace slots must be configured")
+assert(workspace_config.stateDirName == "desktop/monitors", "generated host.lua must include state dir")
+assert(workspace_config.stateFileName == "workspaces", "generated host.lua must include state file")
+assert(workspace_config.mergedFileName == "workspaces-merged", "generated host.lua must include merged file")
 
 local monitors = {
   { name = "eDP-1", description = "Panel", id = 1, is_mirror = false, focused = true, active_workspace = nil },
@@ -33,7 +30,7 @@ local state_file = state_dir .. "/workspaces"
 local f = assert(io.open(state_file, "w"))
 f:write("0\teDP-1\tPanel\n")
 f:write("0\tHDMI-A-1\tExternalDup\n")
-f:write("1\tDP-2\tMonitorB\n")
+f:write("1\tDP-2\tMonit")
 f:close()
 
 local M = assert(dofile(assert(arg[1], "workspaces.lua path required")))
@@ -44,8 +41,8 @@ assert(M.move_to_monitor == nil, "dead move_to_monitor export should be gone")
 assert(M.move_window_to_monitor == nil, "dead move_window_to_monitor export should be gone")
 
 assert(M.workspace_id(monitors[1], 3) == 3, "panel should keep block 0")
-assert(M.workspace_id(monitors[2], 1) == 21, "duplicate block must be rejected and external monitor assigned block 2")
-assert(M.workspace_id(monitors[3], 2) == 12, "monitor B should keep block 1")
+assert(M.workspace_id(monitors[2], 1) == 11, "duplicate block must be rejected and external monitor assigned block 1")
+assert(M.workspace_id(monitors[3], 2) == 22, "truncated line must be dropped and monitor B assigned block 2")
 
 local tmp = io.open(state_file .. ".tmp", "r")
 if tmp then
@@ -56,6 +53,7 @@ assert(tmp == nil, "atomic temp file should not remain")
 local final = assert(io.open(state_file, "r"))
 local text = final:read("*a")
 final:close()
-assert(text:find("2\tHDMI-A-1\tExternalDup", 1, true), "state file should contain the assigned block")
+assert(text:find("1\tHDMI-A-1\tExternalDup", 1, true), "state file should contain the deduplicated block")
+assert(text:find("2\tDP-2\tMonitorB", 1, true), "state file should contain the recovered monitor block")
 
 print("workspace state tests passed")

@@ -145,11 +145,13 @@ ShellRoot {
                     usedBlocks[block] = true;
                     count += 1;
                 }
-                if (count === 0) {
-                    return false;
+                if (count > 0) {
+                    panel.workspaceBlocks = next;
                 }
-                panel.workspaceBlocks = next;
-                return true;
+            }
+
+            function resetWorkspaceBlocks() {
+                panel.workspaceBlocks = {};
             }
 
             readonly property color cBase: hostConfig.cBase
@@ -691,6 +693,7 @@ ShellRoot {
                 printErrors: false
                 onFileChanged: reload()
                 onLoaded: panel.readWorkspaceBlocks(text())
+                onLoadFailed: panel.resetWorkspaceBlocks()
             }
 
             Connections {

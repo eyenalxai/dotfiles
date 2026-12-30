@@ -3,14 +3,14 @@
 {
   options.desktop.workspaces = {
     slots = lib.mkOption {
-      type = lib.types.ints.positive;
+      type = lib.types.ints.between 1 10;
       default = 10;
-      description = "Number of workspace slots owned by each monitor block.";
+      description = "Number of workspace slots owned by each monitor block (1-10).";
     };
     visibleSlots = lib.mkOption {
-      type = lib.types.ints.positive;
+      type = lib.types.ints.between 1 10;
       default = 5;
-      description = "Number of workspace buttons always visible per monitor in the bar.";
+      description = "Number of workspace buttons always visible per monitor in the bar (1-10).";
     };
     stateDirName = lib.mkOption {
       type = lib.types.str;

@@ -5,17 +5,13 @@ let
 in
 {
   options.programs.happ = {
-    enable = lib.mkOption {
-      type = lib.types.bool;
-      default = true;
-      description = "Enable the Happ proxy desktop client and TUN daemon.";
-    };
+    enable = lib.mkEnableOption "Happ proxy desktop client and TUN daemon";
 
     package = lib.mkOption {
       type = lib.types.package;
       default = pkgs.localPackages.happ-desktop;
       defaultText = lib.literalExpression "pkgs.localPackages.happ-desktop";
-      description = "The locally packaged Happ desktop client.";
+      description = "The locally packaged Happ desktop client. It must expose passthru.runtimeDeps.";
     };
   };
 

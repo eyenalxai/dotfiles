@@ -1,4 +1,8 @@
+{ lib, ... }:
+
 {
+  programs.happ.enable = lib.mkDefault true;
+
   imports = [
     ./apps/amnezia-vpn.nix
     ./apps/gpg.nix

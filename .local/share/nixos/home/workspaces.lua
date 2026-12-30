@@ -50,6 +50,8 @@ local function write_atomic(path, content)
     return false
   end
 
+  os.execute("sync -f " .. shell_quote(tmp))
+
   if not os.rename(tmp, path) then
     os.remove(tmp)
     return false
@@ -79,8 +81,14 @@ local function load_blocks()
     return
   end
 
+  local content = file:read("*a")
+  file:close()
+  if content:sub(-1) ~= "\n" then
+    content = content:match("^(.*\n)") or ""
+  end
+
   local seen_blocks = {}
-  for line in file:lines() do
+  for line in content:gmatch("[^\n]+") do
     local block, connector, identity = line:match("^(%d+)\t([^\t]*)\t(.+)$")
     if block then
       local value = tonumber(block)
@@ -93,8 +101,6 @@ local function load_blocks()
       end
     end
   end
-
-  file:close()
 end
 
 load_blocks()
@@ -110,14 +116,21 @@ local function load_merged()
     return
   end
 
-  for line in file:lines() do
-    local id, original, identity = line:match("^(%d+)\t(%d+)\t(.+)$")
-    if id then
-      merged[tonumber(id)] = { id = tonumber(original), identity = identity }
-    end
+  local content = file:read("*a")
+  file:close()
+  if content:sub(-1) ~= "\n" then
+    content = content:match("^(.*\n)") or ""
   end
 
-  file:close()
+  for line in content:gmatch("[^\n]+") do
+    local id, original, identity = line:match("^(%d+)\t(%d+)\t(.+)$")
+    if id then
+      local value = tonumber(id)
+      if value and not merged[value] then
+        merged[value] = { id = tonumber(original), identity = identity }
+      end
+    end
+  end
 end
 
 load_merged()

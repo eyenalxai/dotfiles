@@ -8,17 +8,20 @@ in
     name = lib.mkOption {
       type = lib.types.str;
       default = user.name;
-      description = "Primary system and Home Manager user name.";
+      readOnly = true;
+      description = "Primary system and Home Manager user name, sourced from user.nix.";
     };
     home = lib.mkOption {
       type = lib.types.str;
       default = user.home;
-      description = "Home directory for the primary user.";
+      readOnly = true;
+      description = "Home directory for the primary user, sourced from user.nix.";
     };
     extraGroups = lib.mkOption {
       type = lib.types.listOf lib.types.str;
       default = user.extraGroups;
-      description = "Supplementary groups for the primary user.";
+      readOnly = true;
+      description = "Supplementary groups for the primary user, sourced from user.nix.";
     };
     passwordFile = lib.mkOption {
       type = lib.types.nullOr lib.types.path;
@@ -31,6 +34,7 @@ in
   config = {
     users.users.${cfg.name} = {
       isNormalUser = true;
+      home = cfg.home;
       inherit (cfg) extraGroups;
     }
     // lib.optionalAttrs (cfg.passwordFile != null) {
