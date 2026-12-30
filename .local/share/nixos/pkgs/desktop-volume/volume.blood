@@ -4,20 +4,21 @@ namespace volume
 const SINK: str = "@DEFAULT_AUDIO_SINK@"
 const STEP: u64 = 5
 const MAX_PERCENT: u64 = 100
+const USAGE: str = "usage: desktop-volume.blood <up|down|mute>"
 
 @derive(Copy)
-pub struct State {
-    percent: u64
-    muted: bool
+priv struct State {
+    priv percent: u64
+    priv muted: bool
 }
 
 @derive(Copy)
-pub enum Failure {
+priv enum VolumeError {
     BadOutput
 }
 
 /// Read the volume percentage and mute flag from `wpctl get-volume` output.
-pub fn parse_state(output: str) -> Option<State> {
+priv fn parse_state(output: str) -> Option<State> {
     for line in output.lines() {
         let trimmed = line.trim()
         if trimmed.starts_with("Volume:") {
@@ -43,7 +44,7 @@ pub fn parse_state(output: str) -> Option<State> {
 }
 
 /// The SwayOSD custom-progress fraction string for `percent`.
-pub fn progress_str(percent: u64) -> str {
+priv fn progress_str(percent: u64) -> str {
     if percent >= MAX_PERCENT {
         "1.0"
     } else {
@@ -54,7 +55,7 @@ pub fn progress_str(percent: u64) -> str {
 }
 
 /// The SwayOSD volume icon name for `percent` and mute state.
-pub fn icon_name(percent: u64, muted: bool) -> str {
+priv fn icon_name(percent: u64, muted: bool) -> str {
     if muted || percent == 0 {
         "sink-volume-muted-symbolic"
     } else if percent <= 33 {
@@ -66,7 +67,7 @@ pub fn icon_name(percent: u64, muted: bool) -> str {
     }
 }
 
-priv fn wpctl_state() -> State needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, Failure } {
+priv fn wpctl_state() -> State needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, VolumeError } {
     let cmd = std.sys.command("wpctl")
     std.sys.arg(mut cmd, "get-volume")
     std.sys.arg(mut cmd, SINK)
@@ -100,6 +101,7 @@ priv fn show_osd(percent: u64, muted: bool) needs { std.sys.Process } {
     std.sys.arg(mut cmd, "$percent%")
     std.sys.arg(mut cmd, "--custom-icon")
     std.sys.arg(mut cmd, icon_name(percent, muted))
+    // Best effort: a missing OSD client must not fail the volume change.
     let shown: u8 = try {
         std.sys.Process.run_status(cmd)?
         1
@@ -109,10 +111,10 @@ priv fn show_osd(percent: u64, muted: bool) needs { std.sys.Process } {
     let _ = shown
 }
 
-priv fn run() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, Failure } {
+priv fn run() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, VolumeError } {
     let args = std.os.args()
     if args.len() == 0 {
-        std.sys.Stdio.eprintln("usage: desktop-volume.blood <up|down|mute>")
+        std.sys.Stdio.eprintln(USAGE)
         return 1
     }
     let state = wpctl_state()?
@@ -135,7 +137,7 @@ priv fn run() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Process } fails 
         show_osd(target, !state.muted)
         0
     } else {
-        std.sys.Stdio.eprintln("usage: desktop-volume.blood <up|down|mute>")
+        std.sys.Stdio.eprintln(USAGE)
         1
     }
 }
@@ -144,23 +146,19 @@ pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Process } {
     try {
         run()?
     } catch {
-        std.sys.IoError { .. } => {
-            std.sys.Stdio.eprintln("desktop-volume: audio command failed")
+        std.sys.IoError { .. } | std.sys.Nonzero { .. } => {
+            std.sys.Stdio.eprintln("desktop-volume.blood: audio command failed")
             1
         },
-        std.sys.Nonzero { .. } => {
-            std.sys.Stdio.eprintln("desktop-volume: audio command failed")
-            1
-        },
-        Failure.BadOutput => {
-            std.sys.Stdio.eprintln("desktop-volume: could not read the current volume")
+        VolumeError.BadOutput => {
+            std.sys.Stdio.eprintln("desktop-volume.blood: could not read the current volume")
             1
         },
     }
 }
 
 /// The next volume above `current`, snapped to the next multiple of 5.
-pub fn raise(current: u64) -> u64 {
+priv fn raise(current: u64) -> u64 {
     if current >= MAX_PERCENT {
         return MAX_PERCENT
     }
@@ -169,7 +167,7 @@ pub fn raise(current: u64) -> u64 {
 }
 
 /// The next volume below `current`, snapped to the next multiple of 5.
-pub fn lower(current: u64) -> u64 {
+priv fn lower(current: u64) -> u64 {
     let value = if current > MAX_PERCENT { MAX_PERCENT } else { current }
     if value % STEP == 0 {
         if value >= STEP { value - STEP } else { 0 }
@@ -179,7 +177,7 @@ pub fn lower(current: u64) -> u64 {
 }
 
 /// `current` rounded to the nearest multiple of 5.
-pub fn snap(current: u64) -> u64 {
+priv fn snap(current: u64) -> u64 {
     let value = if current > MAX_PERCENT { MAX_PERCENT } else { current }
     let rounded = ((value + STEP / 2) / STEP) * STEP
     if rounded > MAX_PERCENT { MAX_PERCENT } else { rounded }
