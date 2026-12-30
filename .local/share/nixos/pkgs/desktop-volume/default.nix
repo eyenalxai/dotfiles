@@ -6,6 +6,8 @@ stdenvNoCC.mkDerivation {
 
   dontUnpack = true;
   dontBuild = true;
+  # Keep the required `#!/usr/bin/env blood` shebang and resolve blood,
+  # wpctl, and swayosd-client from the desktop session PATH.
   dontPatchShebangs = true;
 
   installPhase = ''
