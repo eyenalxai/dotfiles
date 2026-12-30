@@ -1,8 +1,8 @@
-{ config, pkgs, ... }:
+{ config, osConfig, pkgs, ... }:
 
 {
-  home.username = "gec";
-  home.homeDirectory = "/home/gec";
+  home.username = osConfig.my.user.name;
+  home.homeDirectory = osConfig.my.user.home;
   home.stateVersion = "26.11";
 
   home.packages = [
@@ -32,7 +32,7 @@
             "${pkgs.localPackages.browse}/bin/browse"
             "mcp"
           ];
-          cwd = "/home/gec";
+          cwd = config.home.homeDirectory;
           pool = true;
         };
         mcp.servers.railway = {
@@ -77,11 +77,5 @@
     };
   };
 
-  home.sessionVariables = {
-    QT_QPA_PLATFORM = "wayland";
-    GDK_BACKEND = "wayland";
-    NIXOS_OZONE_WL = "1";
-    MOZ_ENABLE_WAYLAND = "1";
-    ELECTRON_OZONE_PLATFORM_HINT = "auto";
-  };
+  home.sessionVariables = osConfig.desktop.theme.waylandEnvironment;
 }

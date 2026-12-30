@@ -36,7 +36,10 @@ let
         --frozen-lockfile \
         --ignore-scripts \
         --no-progress \
-        --production
+        --production \
+        --os='*' \
+        --cpu='*' \
+        --libc='*'
       runHook postBuild
     '';
 

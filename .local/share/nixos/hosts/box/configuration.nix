@@ -1,9 +1,30 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, pkgs, hostName, ... }:
 
+let
+  luksDevice = "cryptroot";
+  btrfsMountpoints = [
+    "/"
+    "/home"
+    "/nix"
+    "/var"
+    "/.snapshots"
+  ];
+in
 {
   imports = [
     ./hardware-configuration.nix
   ];
+
+  assertions = [
+    {
+      assertion = config.boot.initrd.luks.devices ? ${luksDevice};
+      message = "Generated hardware-configuration.nix must define LUKS device ${luksDevice}.";
+    }
+  ]
+  ++ map (mountpoint: {
+    assertion = config.fileSystems ? ${mountpoint};
+    message = "Generated hardware-configuration.nix must define btrfs mountpoint ${mountpoint}.";
+  }) btrfsMountpoints;
 
   # Boot: preserve the existing NixOS systemd-boot setup and Windows 11 entry.
   boot.loader.systemd-boot.enable = true;
@@ -24,7 +45,7 @@
   boot.kernelParams = [ "video=efifb:auto" ];
 
   # Wait for early amdgpu KMS before starting the LUKS prompt.
-  boot.initrd.systemd.services."systemd-cryptsetup@cryptroot" = {
+  boot.initrd.systemd.services."systemd-cryptsetup@${luksDevice}" = {
     overrideStrategy = "asDropin";
     after = [ "systemd-modules-load.service" ];
   };
@@ -37,33 +58,16 @@
   hardware.amdgpu.initrd.enable = true;
 
   # Networking is shared in modules/system/network.nix; only the host name is set here.
-  networking.hostName = "liuchu";
+  networking.hostName = hostName;
 
-  # OpenCode managed service listens on all interfaces after `opencode service set
-  # hostname 0.0.0.0`. Open its default TCP port generically so no LAN interface
-  # names or addresses are committed.
-  networking.firewall.allowedTCPPorts = [ 49374 ];
+  # OpenCode runs as a user-managed service configured with
+  # `opencode service set hostname 0.0.0.0`; opt the firewall rule in explicitly.
+  my.opencode.openFirewall = true;
 
   # Btrfs mount options (subvol=... comes from hardware-configuration.nix).
-  fileSystems."/".options = [ "compress=zstd" "noatime" ];
-  fileSystems."/home".options = [ "compress=zstd" "noatime" ];
-  fileSystems."/nix".options = [ "compress=zstd" "noatime" ];
-  fileSystems."/var".options = [ "compress=zstd" "noatime" ];
-  fileSystems."/.snapshots".options = [ "compress=zstd" "noatime" ];
-
-  # User: password remains managed by the existing shadow database; Bluetooth
-  # services and the Adwaita Bluetooth manager are shared in modules/desktop.nix.
-  users.users.gec = {
-    isNormalUser = true;
-    extraGroups = [
-      "wheel"
-      "video"
-      "render"
-      "audio"
-      "input"
-      "bluetooth"
-    ];
-  };
+  fileSystems = lib.genAttrs btrfsMountpoints (_: {
+    options = [ "compress=zstd" "noatime" ];
+  });
 
   system.stateVersion = "26.11";
 }

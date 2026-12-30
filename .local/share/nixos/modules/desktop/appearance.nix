@@ -31,17 +31,4 @@
       prefer = [ "Geist" ];
     };
   };
-
-  environment.sessionVariables = {
-    GTK_THEME = "Adwaita-dark";
-    XCURSOR_THEME = "Adwaita";
-    XCURSOR_SIZE = "24";
-    NIXOS_OZONE_WL = "1";
-    MOZ_ENABLE_WAYLAND = "1";
-  };
-
-  environment.systemPackages = with pkgs; [
-    adwaita-icon-theme
-    gnome-themes-extra
-  ];
 }

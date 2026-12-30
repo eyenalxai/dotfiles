@@ -5,5 +5,6 @@
     ./desktop/bluetooth.nix
     ./desktop/portals.nix
     ./desktop/session.nix
+    ./desktop/theme.nix
   ];
 }

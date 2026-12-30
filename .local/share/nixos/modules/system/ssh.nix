@@ -1,4 +1,4 @@
-{ ... }:
+{ config, ... }:
 
 {
   # Shared user SSH authorization: 1Password "SSH Personal" key only.
@@ -7,7 +7,7 @@
     PasswordAuthentication = false;
     KbdInteractiveAuthentication = false;
   };
-  users.users.gec.openssh.authorizedKeys.keys = [
+  users.users.${config.my.user.name}.openssh.authorizedKeys.keys = [
     "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDh4IcXmNLPEMix5MKco6I1lrMDNxlxk2rwx+fom+fpE SSH Personal"
   ];
 

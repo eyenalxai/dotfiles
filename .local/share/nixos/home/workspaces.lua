@@ -27,14 +27,44 @@ local state_home = os.getenv("XDG_STATE_HOME") or ((os.getenv("HOME") or "") .. 
 local function shell_quote(s)
   return "'" .. tostring(s):gsub("'", "'\\''") .. "'"
 end
-local o = { shell_quote = shell_quote, bind_expressions = {} }
 
-local SLOTS = 10
-local STATE_DIR = state_home .. "/desktop/monitors"
-local STATE_FILE = STATE_DIR .. "/workspaces"
-local MERGED_FILE = STATE_DIR .. "/workspaces-merged"
+local function write_atomic(path, content)
+  local dir = path:match("^(.*)/[^/]+$")
+  if dir then
+    os.execute("mkdir -p " .. shell_quote(dir))
+  end
 
-local M = { slots = SLOTS }
+  local tmp = path .. ".tmp"
+  local file = io.open(tmp, "w")
+  if not file then
+    return false
+  end
+
+  local ok = file:write(content)
+  if ok then
+    ok = file:flush()
+  end
+  file:close()
+  if not ok then
+    os.remove(tmp)
+    return false
+  end
+
+  if not os.rename(tmp, path) then
+    os.remove(tmp)
+    return false
+  end
+  return true
+end
+
+local host = require("host")
+local workspace_config = host.workspaces
+local SLOTS = workspace_config.slots
+local STATE_DIR = state_home .. "/" .. workspace_config.stateDirName
+local STATE_FILE = STATE_DIR .. "/" .. workspace_config.stateFileName
+local MERGED_FILE = STATE_DIR .. "/" .. workspace_config.mergedFileName
+
+local M = {}
 
 -- Identity -> block, kept across sessions.
 local blocks = {}
@@ -49,12 +79,17 @@ local function load_blocks()
     return
   end
 
+  local seen_blocks = {}
   for line in file:lines() do
     local block, connector, identity = line:match("^(%d+)\t([^\t]*)\t(.+)$")
     if block then
-      blocks[identity] = tonumber(block)
-      if connector ~= "" then
-        current[connector] = identity
+      local value = tonumber(block)
+      if value and value >= 0 and not seen_blocks[value] and not blocks[identity] then
+        blocks[identity] = value
+        seen_blocks[value] = true
+        if connector ~= "" then
+          current[connector] = identity
+        end
       end
     end
   end
@@ -99,16 +134,7 @@ local function save_merged()
     lines[#lines + 1] = id .. "\t" .. merged[id].id .. "\t" .. merged[id].identity .. "\n"
   end
 
-  local file = io.open(MERGED_FILE, "w")
-  if not file then
-    os.execute("mkdir -p " .. o.shell_quote(STATE_DIR))
-    file = io.open(MERGED_FILE, "w")
-  end
-
-  if file then
-    file:write(table.concat(lines))
-    file:close()
-  end
+  write_atomic(MERGED_FILE, table.concat(lines))
 end
 
 -- One line per monitor ever seen: its block, its connector while it is plugged
@@ -135,15 +161,7 @@ local function save(monitors, identities)
     return
   end
 
-  local file = io.open(STATE_FILE, "w")
-  if not file then
-    os.execute("mkdir -p " .. o.shell_quote(STATE_DIR))
-    file = io.open(STATE_FILE, "w")
-  end
-
-  if file then
-    file:write(content)
-    file:close()
+  if write_atomic(STATE_FILE, content) then
     written = content
   end
 end
@@ -218,12 +236,6 @@ local function identities_of(monitors)
   current = identities
 
   return identities
-end
-
--- Each connected monitor's identity, keyed by connector, for settings that
--- belong to the physical monitor rather than the port (see monitor-settings).
-function M.identities()
-  return identities_of(connected())
 end
 
 local function free_block()
@@ -426,24 +438,9 @@ local function target_monitor(name)
   return hl.get_active_monitor()
 end
 
--- Bind actions return functions for hl.dispatch, so `hyprctl dispatch
--- 'o.workspaces.focus(3)'` runs the same thing as the key. The keybindings menu
--- replays a bind through that expression.
-local function action(fn, expression)
-  o.bind_expressions[fn] = expression
-  return fn
-end
-
-local function literal(value)
-  if value == nil then
-    return "nil"
-  end
-  return string.format("%q", value)
-end
-
 -- Go to a slot on a monitor, the focused one unless named.
 function M.focus(slot, monitor_name)
-  return action(function()
+  return function()
     local monitor = target_monitor(monitor_name)
     if not monitor then
       return
@@ -456,13 +453,13 @@ function M.focus(slot, monitor_name)
     local id = M.workspace_id(monitor, slot)
     reclaim(monitor, id)
     hl.dispatch(hl.dsp.focus({ workspace = tostring(id) }))
-  end, "o.workspaces.focus(" .. slot .. (monitor_name and ", " .. literal(monitor_name) or "") .. ")")
+  end
 end
 
 -- Move the active window to a slot on the focused monitor, following it unless
 -- `follow` is false.
 function M.move_window(slot, follow)
-  return action(function()
+  return function()
     local window = hl.get_active_window()
     local monitor = hl.get_active_monitor()
     if not window or not monitor then
@@ -472,65 +469,7 @@ function M.move_window(slot, follow)
     local id = M.workspace_id(monitor, slot)
     reclaim(monitor, id)
     hl.dispatch(hl.dsp.window.move({ workspace = tostring(id), follow = follow ~= false, window = "address:" .. window.address }))
-  end, "o.workspaces.move_window(" .. slot .. (follow == false and ", false" or "") .. ")")
-end
-
--- Move the active workspace to the monitor in a direction, where it joins that
--- monitor's block, under the same number when it is free. With all ten taken it
--- keeps its number and stays a guest until its own monitor wants it back.
-function M.move_to_monitor(direction)
-  return action(function()
-    local workspace = hl.get_active_workspace()
-    if not regular(workspace) then
-      return
-    end
-
-    -- Hyprland reports a move toward no monitor as an error on screen.
-    local target = hl.get_monitor(direction)
-    if not target then
-      return
-    end
-
-    local id = workspace.id
-    local from = hl.get_active_monitor()
-    hl.dispatch(hl.dsp.workspace.move({ monitor = target.name }))
-
-    local moved = hl.get_workspace(id)
-    if not moved or not moved.monitor or (from and moved.monitor.name == from.name) then
-      return
-    end
-
-    -- Moved by hand, it belongs where it was put, as in Niri.
-    if merged[id] then
-      merged[id] = nil
-      save_merged()
-    end
-
-    local monitors = connected()
-    local by_connector = assign(monitors)
-    local block = by_connector[moved.monitor.name]
-    if block and block_of_id(id) ~= block then
-      adopt(moved, block)
-    end
-    if from then
-      settle(from, monitors, by_connector)
-    end
-
-    -- Settling the monitor it left can take focus; it belongs with the
-    -- workspace that moved.
-    hl.dispatch(hl.dsp.focus({ workspace = tostring(moved.id) }))
-  end, "o.workspaces.move_to_monitor(" .. literal(direction) .. ")")
-end
-
--- Move the focused window onto the workspace the monitor in that direction
--- shows, and follow it there.
-function M.move_window_to_monitor(direction)
-  return action(function()
-    local target = hl.get_monitor(direction)
-    if target then
-      hl.dispatch(hl.dsp.window.move({ monitor = target.name }))
-    end
-  end, "o.workspaces.move_window_to_monitor(" .. literal(direction) .. ")")
+  end
 end
 
 -- Put every workspace whose monitor is plugged in back on it, and every monitor
@@ -713,7 +652,5 @@ hl.on("monitor.removed", function(monitor)
     M.reconcile(nil, name)
   end, { type = "oneshot", timeout = 1 })
 end)
-
-o.workspaces = M
 
 return M

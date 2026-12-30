@@ -1,6 +1,7 @@
 { config, lib, pkgs, ... }:
 
 let
+  palette = import ../../palette.nix;
   networkStatus = pkgs.writeShellApplication {
     name = "desktop-network-status";
     runtimeInputs = [
@@ -88,6 +89,22 @@ let
 
     QtObject {
         readonly property bool showBattery: ${lib.boolToString config.desktop.quickshell.showBattery};
+        readonly property int workspaceSlots: ${toString config.desktop.workspaces.slots};
+        readonly property int workspaceVisibleSlots: ${toString config.desktop.workspaces.visibleSlots};
+        readonly property string workspaceStateDirName: "${config.desktop.workspaces.stateDirName}";
+        readonly property string workspaceStateFileName: "${config.desktop.workspaces.stateFileName}";
+        readonly property color cBase: "#${palette.base}";
+        readonly property color cMantle: "#${palette.mantle}";
+        readonly property color cSurface0: "#${palette.surface0}";
+        readonly property color cSurface1: "#${palette.surface1}";
+        readonly property color cText: "#${palette.text}";
+        readonly property color cSubtext: "#${palette.subtext}";
+        readonly property color cOverlay: "#${palette.overlay}";
+        readonly property color cBlue: "#${palette.blue}";
+        readonly property color cGreen: "#${palette.green}";
+        readonly property color cRed: "#${palette.red}";
+        readonly property color cPeach: "#${palette.peach}";
+        readonly property color cMauve: "#${palette.mauve}";
     }
     HOST_CONFIG_EOF
   '';

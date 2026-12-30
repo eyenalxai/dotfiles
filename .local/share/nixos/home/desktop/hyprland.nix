@@ -37,6 +37,91 @@ let
       exec grimblast --notify copysave area
     '';
   };
+
+  palette = import ../../palette.nix;
+
+  toRgb =
+    hex:
+    let
+      channel = i: (builtins.fromTOML "x = 0x${builtins.substring (i * 2) 2 hex}").x;
+    in
+    "rgb(${toString (channel 0)}, ${toString (channel 1)}, ${toString (channel 2)})";
+
+  hostLua = config.desktop.hyprland.host // {
+    env = {
+      XCURSOR_THEME = osConfig.desktop.theme.cursor.name;
+      XCURSOR_SIZE = toString osConfig.desktop.theme.cursor.size;
+      GTK_THEME = osConfig.desktop.theme.gtkTheme;
+    }
+    // osConfig.desktop.theme.waylandEnvironment;
+    workspaces = {
+      slots = config.desktop.workspaces.slots;
+      visibleSlots = config.desktop.workspaces.visibleSlots;
+      stateDirName = config.desktop.workspaces.stateDirName;
+      stateFileName = config.desktop.workspaces.stateFileName;
+      mergedFileName = config.desktop.workspaces.mergedFileName;
+    };
+  };
+
+  swayosdStyle = pkgs.writeText "swayosd.css" ''
+    window#osd {
+      border-radius: 10px;
+      border: 2px solid #${palette.blue};
+      background: #${palette.base}f5;
+    }
+
+    window#osd #container {
+      margin: 14px 18px;
+    }
+
+    window#osd image,
+    window#osd label {
+      color: #${palette.text};
+    }
+
+    window#osd label {
+      font-family: "Geist";
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    window#osd progressbar:disabled,
+    window#osd image:disabled {
+      opacity: 0.5;
+    }
+
+    window#osd progressbar,
+    window#osd segmentedprogress {
+      min-height: 6px;
+      border-radius: 999px;
+      background: transparent;
+      border: none;
+    }
+
+    window#osd trough,
+    window#osd segment {
+      min-height: inherit;
+      border-radius: inherit;
+      border: none;
+      background: #${palette.surface1};
+    }
+
+    window#osd progress,
+    window#osd segment.active {
+      min-height: inherit;
+      border-radius: inherit;
+      border: none;
+      background: #${palette.blue};
+    }
+
+    window#osd segment {
+      margin-left: 8px;
+    }
+
+    window#osd segment:first-child {
+      margin-left: 0;
+    }
+  '';
 in
 {
   options.desktop.hyprland.host = lib.mkOption {
@@ -92,11 +177,12 @@ in
 
   xdg.configFile."hypr/hyprland.lua".source = ../hyprland.lua;
   xdg.configFile."hypr/workspaces.lua".source = ../workspaces.lua;
-  xdg.configFile."hypr/host.lua".text = "return " + lib.generators.toLua { } config.desktop.hyprland.host + "\n";
+  xdg.configFile."hypr/host.lua".text = "return " + lib.generators.toLua { } hostLua + "\n";
+  xdg.configFile."hypr/palette.lua".text = "return " + lib.generators.toLua { } palette + "\n";
 
   services.swayosd = {
     enable = true;
-    stylePath = ./swayosd.css;
+    stylePath = swayosdStyle;
   };
 
   xdg.configFile."swayosd/config.toml".text = ''
@@ -141,10 +227,10 @@ in
           monitor = "";
           dots_center = true;
           fade_on_empty = false;
-          font_color = "rgb(205, 214, 244)";
+          font_color = toRgb palette.text;
           font_family = "Geist";
-          inner_color = "rgb(49, 49, 68)";
-          outer_color = "rgb(137, 180, 250)";
+          inner_color = toRgb palette.surface0;
+          outer_color = toRgb palette.blue;
           outline_thickness = 3;
           placeholder_text = "Password...";
           shadow_passes = 2;
@@ -153,7 +239,7 @@ in
       label = [
         {
           text = osConfig.networking.hostName;
-          color = "rgb(203, 166, 247)";
+          color = toRgb palette.mauve;
           font_size = 28;
           font_family = "Geist";
           position = "0, 80";

@@ -5,7 +5,11 @@ let
 in
 {
   options.programs.happ = {
-    enable = lib.mkEnableOption "Happ proxy desktop client and TUN daemon";
+    enable = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Enable the Happ proxy desktop client and TUN daemon.";
+    };
 
     package = lib.mkOption {
       type = lib.types.package;
@@ -48,13 +52,7 @@ in
       after = [ "network.target" ];
       wantedBy = [ "multi-user.target" ];
       restartTriggers = [ cfg.package ];
-      path = with pkgs; [
-        coreutils
-        iproute2
-        iptables
-        procps
-        net-tools
-      ];
+      path = cfg.package.passthru.runtimeDeps;
       serviceConfig = {
         Type = "simple";
         User = "root";

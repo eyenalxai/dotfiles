@@ -1,3 +1,6 @@
+let
+  palette = import ../../palette.nix;
+in
 {
   programs.ghostty = {
     enable = true;
@@ -20,28 +23,28 @@
     };
     themes.catppuccin-mocha = {
       palette = [
-        "0=#45475a"
-        "1=#f38ba8"
-        "2=#a6e3a1"
-        "3=#f9e2af"
-        "4=#89b4fa"
-        "5=#f5c2e7"
-        "6=#94e2d5"
-        "7=#bac2de"
-        "8=#585b70"
-        "9=#f38ba8"
-        "10=#a6e3a1"
-        "11=#f9e2af"
-        "12=#89b4fa"
-        "13=#f5c2e7"
-        "14=#94e2d5"
-        "15=#a6adc8"
+        "0=#${palette.surface1}"
+        "1=#${palette.red}"
+        "2=#${palette.green}"
+        "3=#${palette.yellow}"
+        "4=#${palette.blue}"
+        "5=#${palette.pink}"
+        "6=#${palette.teal}"
+        "7=#${palette.subtext1}"
+        "8=#${palette.surface2}"
+        "9=#${palette.red}"
+        "10=#${palette.green}"
+        "11=#${palette.yellow}"
+        "12=#${palette.blue}"
+        "13=#${palette.pink}"
+        "14=#${palette.teal}"
+        "15=#${palette.subtext}"
       ];
-      background = "1e1e2e";
-      foreground = "cdd6f4";
-      cursor-color = "f5e0dc";
-      selection-background = "353749";
-      selection-foreground = "cdd6f4";
+      background = palette.base;
+      foreground = palette.text;
+      cursor-color = palette.rosewater;
+      selection-background = palette.selection;
+      selection-foreground = palette.text;
     };
   };
 }

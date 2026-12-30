@@ -23,7 +23,10 @@ in
     bun = final.callPackage ./bun { };
     desktop-volume = final.callPackage ./desktop-volume { };
     geist-font = final.callPackage ./geist-font { };
-    geist-mono-nerdfont = final.callPackage ./geist-mono-nerdfont { };
+    # The patcher needs the original OTF faces from nixpkgs, not the pruned local font.
+    geist-mono-nerdfont = final.callPackage ./geist-mono-nerdfont {
+      geist-font = prev.geist-font;
+    };
     happ-desktop = final.callPackage ./happ-desktop { };
     helium-browser = final.callPackage ./helium-browser { };
     hex = final.callPackage ./hex { };

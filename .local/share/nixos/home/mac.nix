@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 let
-  keymapSymbols = pkgs.writeText "aurora-xkb-symbols" ''
+  keymapSymbols = pkgs.writeText "mac-xkb-symbols" ''
     partial modifier_keys
     xkb_symbols "mac_remap" {
         override key <LALT> { [ Super_L ] };
@@ -16,21 +16,21 @@ let
     };
   '';
 
-  keymapSource = pkgs.writeText "aurora-keymap-source.xkb" ''
+  keymapSource = pkgs.writeText "mac-keymap-source.xkb" ''
     xkb_keymap {
       xkb_keycodes { include "evdev+aliases(qwerty)" };
       xkb_types { include "complete" };
       xkb_compat { include "complete" };
-      xkb_symbols { include "pc+us+ru:2+inet(evdev)+group(caps_toggle)+aurora(mac_remap)" };
+      xkb_symbols { include "pc+us+ru:2+inet(evdev)+group(caps_toggle)+mac(mac_remap)" };
       xkb_geometry { include "pc(pc105)" };
     };
   '';
 
-  keymap = pkgs.runCommand "aurora-xkb-keymap.xkb" {
+  keymap = pkgs.runCommand "mac-xkb-keymap.xkb" {
     nativeBuildInputs = [ pkgs.libxkbcommon ];
   } ''
     mkdir -p xkb/symbols
-    cp ${keymapSymbols} xkb/symbols/aurora
+    cp ${keymapSymbols} xkb/symbols/mac
     xkbcli compile-keymap \
       --include "$PWD/xkb" \
       --include-defaults \
@@ -39,9 +39,7 @@ let
 in
 {
   imports = [
-    ./common.nix
-    ./desktop.nix
-    ./apps.nix
+    ./shared.nix
   ];
 
   desktop.quickshell.showBattery = true;
@@ -62,7 +60,7 @@ in
   # Keep the built-in microphone as the default source (the Aurora mic chain
   # gives sgv2.mic.j313 priority.session 2005, while Bluetooth inputs are
   # lowered below it) and keep Bluetooth audio in high-quality stereo.
-  xdg.configFile."wireplumber/wireplumber.conf.d/99-aurora-audio.conf".text = ''
+  xdg.configFile."wireplumber/wireplumber.conf.d/99-mac-audio.conf".text = ''
     wireplumber.settings = {
       bluetooth.autoswitch-to-headset-profile = false
       bluetooth.use-persistent-storage = false
