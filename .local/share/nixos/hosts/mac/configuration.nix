@@ -45,6 +45,9 @@
   # Aurora updates read and write this flake at its home-directory path.
   aurora.update.flake = "${config.my.user.home}/.local/share/nixos#${config.networking.hostName}";
 
+  # Keep XWayland disabled on mac; Steam and its XWayland requirement are box-only.
+  programs.hyprland.xwayland.enable = false;
+
   # Non-shared desktop extras are explicitly disabled while the required
   # Apple hardware support stays inherited from the Aurora modules:
   # hardware.asahi, the linux-aurora kernel, SEP/Touch ID/fprintd, firstboot

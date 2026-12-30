@@ -41,6 +41,7 @@ in
       blood = procheiroBlood;
       inherit procheiroSrc;
     };
+    proton-ge = final.callPackage ./proton-ge { };
     rata = final.callPackage ./rata {
       inherit (final.localPackages) bun;
     };
