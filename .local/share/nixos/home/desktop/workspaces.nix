@@ -48,5 +48,12 @@ in
       assertion = config.desktop.workspaces.visibleSlots <= config.desktop.workspaces.slots;
       message = "desktop.workspaces.visibleSlots must not exceed desktop.workspaces.slots.";
     }
+    {
+      assertion =
+        config.desktop.workspaces.stateFileName != config.desktop.workspaces.mergedFileName
+        && config.desktop.workspaces.mergedFileName != "${config.desktop.workspaces.stateFileName}.tmp"
+        && config.desktop.workspaces.stateFileName != "${config.desktop.workspaces.mergedFileName}.tmp";
+      message = "desktop.workspaces state and merged file names must be distinct and must not collide with temporary files.";
+    }
   ];
 }

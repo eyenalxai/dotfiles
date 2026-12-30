@@ -102,14 +102,17 @@ local function load_blocks()
   end
 
   local seen_blocks = {}
+  local seen_connectors = {}
   for _, line in ipairs(lines) do
     local block, connector, identity = line:match("^(%d+)\t([^\t]*)\t([^\t]+)$")
     if block then
       local value = tonumber(block)
-      if value and value >= 0 and not seen_blocks[value] and not blocks[identity] then
+      local duplicate_connector = connector ~= "" and seen_connectors[connector]
+      if value and value >= 0 and not seen_blocks[value] and not blocks[identity] and not duplicate_connector then
         blocks[identity] = value
         seen_blocks[value] = true
         if connector ~= "" then
+          seen_connectors[connector] = true
           current[connector] = identity
         end
       end

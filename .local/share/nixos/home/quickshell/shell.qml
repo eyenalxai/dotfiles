@@ -139,18 +139,23 @@ ShellRoot {
                 var next = {};
                 var usedBlocks = {};
                 var usedIdentities = {};
+                var usedConnectors = {};
                 var count = 0;
                 var lines = raw.split("\n");
                 for (var i = 0; i < lines.length; ++i) {
                     var fields = lines[i].split("\t");
-                    if (fields.length !== 3 || !/^[0-9]+$/.test(fields[0]) || fields[1] === "" || fields[2] === "") {
+                    if (fields.length !== 3 || !/^[0-9]+$/.test(fields[0]) || fields[2] === "") {
                         continue;
                     }
                     var block = parseInt(fields[0], 10);
-                    if (usedBlocks[block] || next[fields[1]] !== undefined || usedIdentities[fields[2]]) {
+                    if (usedBlocks[block] || usedIdentities[fields[2]]
+                        || (fields[1] !== "" && usedConnectors[fields[1]])) {
                         continue;
                     }
-                    next[fields[1]] = block;
+                    if (fields[1] !== "") {
+                        next[fields[1]] = block;
+                        usedConnectors[fields[1]] = true;
+                    }
                     usedBlocks[block] = true;
                     usedIdentities[fields[2]] = true;
                     count += 1;

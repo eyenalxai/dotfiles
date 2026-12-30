@@ -24,7 +24,8 @@ in
   ]
   ++ map (mountpoint: {
     assertion =
-      config.fileSystems.${mountpoint} ? device
+      config.fileSystems ? ${mountpoint}
+      && config.fileSystems.${mountpoint} ? device
       && config.fileSystems.${mountpoint} ? fsType
       && config.fileSystems.${mountpoint}.device == luksMapper
       && config.fileSystems.${mountpoint}.fsType == "btrfs"
