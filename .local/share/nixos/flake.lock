@@ -247,17 +247,17 @@
     "procheiro-src": {
       "flake": false,
       "locked": {
-        "lastModified": 1798469902,
-        "narHash": "sha256-P79hIW5UmGJ7OVkJdEOg68XAV+O2u6SvrqF3owb/gS0=",
+        "lastModified": 1798624995,
+        "narHash": "sha256-FbjAhNRBtwFU4cUWfUPEA8dmisA5HQsfqAQdunzu4WQ=",
         "owner": "eyenalxai",
         "repo": "procheiro",
-        "rev": "19c59581d763c89814a849901f23103e96305e62",
+        "rev": "0fdc8328569d3e3773c5f19b324f0dd5108cf932",
         "type": "github"
       },
       "original": {
         "owner": "eyenalxai",
         "repo": "procheiro",
-        "rev": "19c59581d763c89814a849901f23103e96305e62",
+        "rev": "0fdc8328569d3e3773c5f19b324f0dd5108cf932",
         "type": "github"
       }
     },

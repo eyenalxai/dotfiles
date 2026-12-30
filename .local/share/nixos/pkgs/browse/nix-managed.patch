@@ -1,19 +1,19 @@
 diff --git a/crates/browse/src/install.rs b/crates/browse/src/install.rs
-index 8eb71e6..9ec615e 100644
+index 5df15a8..6278a35 100644
 --- a/crates/browse/src/install.rs
 +++ b/crates/browse/src/install.rs
-@@ -262,7 +262,7 @@ fn self_updating(binary: &Path, flags: &Flags) {
- 
- /// Puts browse where it stays up to date (see the module comment) and returns the command agents run.
- fn place(flags: &Flags) -> anyhow::Result<PathBuf> {
+@@ -451,7 +451,7 @@ fn finish_superseded(superseded: &Superseded, entry: &Path, locations: &[Locatio
+ /// Puts browse where it stays up to date (see the module comment) and returns the command agents run, plus any
+ /// separate self-updating copy to clean up once the selected agents are updated.
+ fn place(flags: &Flags) -> anyhow::Result<(PathBuf, Option<Superseded>)> {
 -    let exe = relay::current_exe()?;
 +    let exe = relay::current_entry()?;
      let copy = bin_root().join(method::EXECUTABLE);
      place_install(method::install(), exe, &copy, flags)
  }
-@@ -311,6 +311,22 @@ fn place_install(install: Install, exe: PathBuf, copy: &Path, flags: &Flags) ->
-             warn_other_browses(&entry);
-             Ok(entry)
+@@ -484,6 +484,14 @@ fn place_install(install: Install, exe: PathBuf, copy: &Path, flags: &Flags) ->
+             );
+             Ok((entry, Some(Superseded { copy: copy.to_path_buf(), manager: "pacman", updates: false })))
          }
 +        Install::Nix => {
 +            let entry = exe;
@@ -21,20 +21,12 @@ index 8eb71e6..9ec615e 100644
 +                "✓ browse {VERSION} is installed by Nix ({}). Update it through your NixOS configuration; nothing else is installed.",
 +                tilde(&entry),
 +            );
-+            let separate = copy.is_file() && std::fs::canonicalize(copy).ok() != std::fs::canonicalize(&entry).ok();
-+            if separate && is_browse(copy) {
-+                match std::fs::remove_file(copy) {
-+                    Ok(()) => println!("✓ Removed the separate browse at {}, so only the Nix install runs", tilde(copy)),
-+                    Err(error) => println!("! Couldn't remove the separate browse at {} ({error}); delete it so only the Nix install runs.", tilde(copy)),
-+                }
-+            }
-+            warn_other_browses(&entry);
-+            Ok(entry)
++            Ok((entry, Some(Superseded { copy: copy.to_path_buf(), manager: "nix", updates: false })))
 +        }
          Install::Checkout => {
              println!("✓ Using this checkout's build ({}). It doesn't update itself: rebuild, then run install again.", exe.display());
-             Ok(exe)
-@@ -594,6 +610,8 @@ pub fn uninstall(args: &[String]) -> anyhow::Result<i32> {
+             Ok((exe, None))
+@@ -793,6 +801,8 @@ pub fn uninstall(args: &[String]) -> anyhow::Result<i32> {
          println!("browse itself is still installed with {}: run `{words}` to remove it.", global.manager.name());
      } else if let Install::Pacman(pacman) = &install {
          println!("browse itself is still installed with pacman: run `sudo pacman -R {}` to remove it.", pacman.package);
@@ -44,7 +36,7 @@ index 8eb71e6..9ec615e 100644
      if paired {
          println!("Remove the browse extension from your browser to finish (chrome://extensions).");
 diff --git a/crates/browse/src/method.rs b/crates/browse/src/method.rs
-index 6572fbf..2654c6c 100644
+index 1906542..eda47a0 100644
 --- a/crates/browse/src/method.rs
 +++ b/crates/browse/src/method.rs
 @@ -4,6 +4,7 @@
@@ -88,7 +80,7 @@ index 6572fbf..2654c6c 100644
              Install::Checkout => format!("{} update", exe.display()),
              Install::Other => format!("{} install", exe.display()),
          }
-@@ -450,6 +454,10 @@ pub fn detect_with_root(exe: &Path, launcher: &Launcher, installed: &Path, root:
+@@ -471,6 +475,10 @@ pub fn detect_with_root(exe: &Path, launcher: &Launcher, installed: &Path, root:
      if let Some(pacman) = pacman_install(&exe, root) {
          return Install::Pacman(pacman);
      }
@@ -99,7 +91,7 @@ index 6572fbf..2654c6c 100644
      if installed.is_file() && canonical(installed) == exe {
          return Install::Binary(installed.to_path_buf());
      }
-@@ -1024,6 +1032,7 @@ mod tests {
+@@ -1045,6 +1053,7 @@ mod tests {
              (Install::Runner(Runner::PnpmDlx), "pnpm-dlx", "npx", "pnpm dlx @opencode/browse@dev install"),
              (Install::Runner(Runner::YarnDlx), "yarn-dlx", "npx", "yarn dlx @opencode/browse@dev install"),
              (Install::Pacman(Pacman { binary: "/usr/bin/browse".into(), package: "opencode-browse-bin".into() }), "pacman", "other", "yay -Syu opencode-browse-bin"),
@@ -107,7 +99,7 @@ index 6572fbf..2654c6c 100644
              (Install::Checkout, "checkout", "checkout", "/somewhere/browse update"),
              (Install::Other, "other", "other", "/somewhere/browse install"),
          ];
-@@ -1033,6 +1042,7 @@ mod tests {
+@@ -1054,6 +1063,7 @@ mod tests {
          assert_eq!(Install::Runner(Runner::Npx).update_command("0.2.0", exe), "npx @opencode/browse install");
          assert_eq!(Runner::Bunx.global_words("dev"), "bun add -g @opencode/browse@dev");
          assert!(!Install::Pacman(Pacman { binary: "/usr/bin/browse".into(), package: "opencode-browse-bin".into() }).updates_itself());
@@ -116,10 +108,10 @@ index 6572fbf..2654c6c 100644
  
      #[test]
 diff --git a/crates/browse/src/relay.rs b/crates/browse/src/relay.rs
-index 5f92070..4309deb 100644
+index 3a57cf5..cc1cfd8 100644
 --- a/crates/browse/src/relay.rs
 +++ b/crates/browse/src/relay.rs
-@@ -163,6 +163,16 @@ pub fn current_exe() -> anyhow::Result<std::path::PathBuf> {
+@@ -172,6 +172,16 @@ pub fn current_exe() -> anyhow::Result<std::path::PathBuf> {
      Ok(text.strip_suffix(" (deleted)").map(Into::into).unwrap_or(exe))
  }
  
@@ -137,10 +129,10 @@ index 5f92070..4309deb 100644
      "PATH", "HOME", "USER", "LOGNAME", "SHELL", "TMPDIR", "TEMP", "TMP", "LANG", "LANGUAGE", "TZ", "XDG_DATA_HOME",
      "XDG_CONFIG_HOME", "XDG_STATE_HOME", "XDG_CACHE_HOME", "XDG_BIN_HOME", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
 diff --git a/crates/browse/src/setup.rs b/crates/browse/src/setup.rs
-index b26e9dc..8381279 100644
+index 20ddf07..b07b4eb 100644
 --- a/crates/browse/src/setup.rs
 +++ b/crates/browse/src/setup.rs
-@@ -519,7 +519,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
+@@ -549,7 +549,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
          status["setup"] = json!({
              "installed": entry.is_some(),
              "version": VERSION,
@@ -149,7 +141,7 @@ index b26e9dc..8381279 100644
              "mcp": installed_server().is_some().then(opencode_config),
              "agents": configured_agents().iter().map(|(name, file)| json!({ "name": name, "file": file })).collect::<Vec<_>>(),
              "updates": update::describe(),
-@@ -529,7 +529,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
+@@ -559,7 +559,7 @@ pub fn status(args: &[String]) -> anyhow::Result<i32> {
      }
      let running = relay::extension_status(false);
      println!("Setup:     {}", if entry.is_some() { "installed" } else { "not installed. Run `browse install`." });
@@ -159,7 +151,7 @@ index b26e9dc..8381279 100644
      let configured = configured_agents();
      println!(
 diff --git a/crates/browse/src/update.rs b/crates/browse/src/update.rs
-index 4d28792..1688777 100644
+index 942c836..1aa4958 100644
 --- a/crates/browse/src/update.rs
 +++ b/crates/browse/src/update.rs
 @@ -78,10 +78,15 @@ impl Mode {
@@ -187,7 +179,7 @@ index 4d28792..1688777 100644
              Install::Checkout => Kind::Checkout,
              Install::Other => Kind::Other,
          }
-@@ -681,6 +687,11 @@ pub fn command(args: &[String]) -> anyhow::Result<()> {
+@@ -690,6 +696,11 @@ pub fn command(args: &[String]) -> anyhow::Result<()> {
              println!("Update it with your AUR helper or pacman: `yay -Syu {pkg}` or `paru -Syu {pkg}`.");
              return Ok(());
          }
@@ -199,7 +191,7 @@ index 4d28792..1688777 100644
          Install::Other => {
              let exe = crate::relay::current_exe()?;
              println!("{} wasn't installed in a way browse can update.", exe.display());
-@@ -773,7 +784,9 @@ pub fn status_json() -> Value {
+@@ -782,7 +793,9 @@ pub fn status_json() -> Value {
          let by = if std::env::var_os("OPENCODE_BROWSER_AUTO_UPDATE").is_some() { "OPENCODE_BROWSER_AUTO_UPDATE" } else { "OPENCODE_BROWSER_UPDATE_CHECK" };
          status["overriddenBy"] = json!(by);
      }
@@ -210,7 +202,7 @@ index 4d28792..1688777 100644
          status["latest"] = json!(latest);
      }
      for key in ["latestAt", "checkedAt"] {
-@@ -806,7 +819,7 @@ pub fn describe() -> String {
+@@ -829,7 +842,7 @@ pub fn describe() -> String {
  }
  
  fn describe_for(install: &Install, state: &Value, mode: Mode, exe: &Path) -> String {
@@ -219,7 +211,7 @@ index 4d28792..1688777 100644
      let tag = dist_tag(VERSION);
      let source = match install {
          Install::Runner(runner) => {
-@@ -825,6 +838,7 @@ fn describe_for(install: &Install, state: &Value, mode: Mode, exe: &Path) -> Str
+@@ -848,6 +861,7 @@ fn describe_for(install: &Install, state: &Value, mode: Mode, exe: &Path) -> Str
              line.push_str(&format!("; update with your AUR helper (`yay -Syu {}` or `paru -Syu {}`)", pacman.package, pacman.package));
              return line;
          }
@@ -227,7 +219,7 @@ index 4d28792..1688777 100644
          Install::Checkout => return "a build from a checkout; it doesn't update itself".into(),
          Install::Other => {
              return format!("not installed in a way that updates; {}", switch_hint(exe));
-@@ -894,7 +908,7 @@ impl Updater {
+@@ -917,7 +931,7 @@ impl Updater {
      }
  
      fn new(install: Install, idle: Arc<dyn Fn() -> bool + Send + Sync>) -> Option<(Updater, Worker)> {
@@ -236,7 +228,7 @@ index 4d28792..1688777 100644
              return None;
          }
          // An install whose executable can't be found still checks in; it just doesn't install or restart.
-@@ -1139,6 +1153,7 @@ mod tests {
+@@ -1180,6 +1194,7 @@ mod tests {
              (Install::Runner(Runner::PnpmDlx), "pnpm-dlx"),
              (Install::Runner(Runner::YarnDlx), "yarn-dlx"),
              (Install::Pacman(crate::method::Pacman { binary: "/usr/bin/browse".into(), package: "opencode-browse-bin".into() }), "pacman"),
@@ -244,8 +236,8 @@ index 4d28792..1688777 100644
              (Install::Other, "other"),
              (Install::Checkout, "cli"),
          ];
-@@ -1196,12 +1211,13 @@ mod tests {
-         assert_eq!(super::check_failure(&serde_json::json!({ "lastError": { "message": "npm failed" } })), None);
+@@ -1259,12 +1274,13 @@ mod tests {
+         assert!(super::describe_for(&npm, &current, Mode::On, exe).contains("last attempt failed: npm failed"));
      }
  
 -    /// Only a checkout build skips the updater; a global install whose binary can't be found still checks in, and
