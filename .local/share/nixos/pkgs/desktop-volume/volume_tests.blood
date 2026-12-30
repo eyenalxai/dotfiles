@@ -1,0 +1,55 @@
+namespace volume
+
+test "lower snaps down to the next multiple of 5" {
+    assert lower(38) == 35
+    assert lower(35) == 30
+    assert lower(23) == 20
+    assert lower(5) == 0
+    assert lower(0) == 0
+    assert lower(100) == 95
+    assert lower(3) == 0
+}
+
+test "raise snaps up to the next multiple of 5" {
+    assert raise(0) == 5
+    assert raise(23) == 25
+    assert raise(25) == 30
+    assert raise(38) == 40
+    assert raise(51) == 55
+    assert raise(98) == 100
+    assert raise(100) == 100
+}
+
+test "snap rounds to the nearest multiple of 5" {
+    assert snap(51) == 50
+    assert snap(52) == 50
+    assert snap(53) == 55
+    assert snap(50) == 50
+    assert snap(0) == 0
+    assert snap(2) == 0
+    assert snap(3) == 5
+    assert snap(98) == 100
+    assert snap(100) == 100
+}
+
+test "parse_state reads volume and mute state" {
+    let normal = parse_state("Volume: 0.30\n")
+    assert normal is .Some(s) && s.percent == 30 && !s.muted
+    let muted = parse_state("Volume: 0.51 [MUTED]\n")
+    assert muted is .Some(s) && s.percent == 51 && s.muted
+    let max = parse_state("Volume: 1.00\n")
+    assert max is .Some(s) && s.percent == 100 && !s.muted
+    assert parse_state("garbage\n") is .None
+}
+
+test "progress and icon strings" {
+    assert progress_str(0) == "0.00"
+    assert progress_str(5) == "0.05"
+    assert progress_str(35) == "0.35"
+    assert progress_str(100) == "1.0"
+    assert icon_name(0, false) == "sink-volume-muted-symbolic"
+    assert icon_name(30, true) == "sink-volume-muted-symbolic"
+    assert icon_name(30, false) == "sink-volume-low-symbolic"
+    assert icon_name(35, false) == "sink-volume-medium-symbolic"
+    assert icon_name(70, false) == "sink-volume-high-symbolic"
+}

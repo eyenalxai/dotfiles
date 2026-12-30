@@ -1,0 +1,4 @@
+Package {
+    name: "desktop-volume"
+    entry: "volume.main"
+}

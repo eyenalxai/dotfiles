@@ -1,0 +1,184 @@
+#!/usr/bin/env blood
+namespace volume
+
+const SINK: str = "@DEFAULT_AUDIO_SINK@"
+const STEP: u64 = 5
+const MAX_PERCENT: u64 = 100
+const USAGE: str = "usage: desktop-volume.blood <up|down|mute>"
+
+@derive(Copy)
+priv struct State {
+    priv percent: u64
+    priv muted: bool
+}
+
+@derive(Copy)
+priv enum VolumeError {
+    BadOutput
+}
+
+/// Read the volume percentage and mute flag from `wpctl get-volume` output.
+priv fn parse_state(output: str) -> Option<State> {
+    for line in output.lines() {
+        let trimmed = line.trim()
+        if trimmed.starts_with("Volume:") {
+            let rest = trimmed["Volume:".len()..].trim()
+            let tokens = rest.split(" ")
+            if tokens.len() == 0 || tokens[0].is_empty() {
+                return .None
+            }
+            let value = try {
+                std.num.parse_f64(tokens[0])?
+            } catch {
+                std.Malformed { .. } => return .None
+            }
+            let percent = (value * 100.0 + 0.5).to_u64()
+            let clamped = if percent > MAX_PERCENT { MAX_PERCENT } else { percent }
+            return .Some(State {
+                percent: clamped
+                muted: output.contains("[MUTED]")
+            })
+        }
+    }
+    .None
+}
+
+/// The SwayOSD custom-progress fraction string for `percent`.
+priv fn progress_str(percent: u64) -> str {
+    if percent >= MAX_PERCENT {
+        "1.0"
+    } else {
+        let tens = percent / 10
+        let ones = percent % 10
+        "0.${tens}${ones}"
+    }
+}
+
+/// The SwayOSD volume icon name for `percent` and mute state.
+priv fn icon_name(percent: u64, muted: bool) -> str {
+    if muted || percent == 0 {
+        "sink-volume-muted-symbolic"
+    } else if percent <= 33 {
+        "sink-volume-low-symbolic"
+    } else if percent <= 66 {
+        "sink-volume-medium-symbolic"
+    } else {
+        "sink-volume-high-symbolic"
+    }
+}
+
+priv fn wpctl_state() -> State needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, VolumeError } {
+    let cmd = std.sys.command("wpctl")
+    std.sys.arg(mut cmd, "get-volume")
+    std.sys.arg(mut cmd, SINK)
+    let out = std.sys.Process.run(cmd)?
+    let state = parse_state(out.stdout)
+    let .Some(state) = state else { fail .BadOutput }
+    state
+}
+
+priv fn set_volume(percent: u64) needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command("wpctl")
+    std.sys.arg(mut cmd, "set-volume")
+    std.sys.arg(mut cmd, SINK)
+    std.sys.arg(mut cmd, "$percent%")
+    let _ = std.sys.Process.run(cmd)?
+}
+
+priv fn toggle_mute() needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command("wpctl")
+    std.sys.arg(mut cmd, "set-mute")
+    std.sys.arg(mut cmd, SINK)
+    std.sys.arg(mut cmd, "toggle")
+    let _ = std.sys.Process.run(cmd)?
+}
+
+priv fn show_osd(percent: u64, muted: bool) needs { std.sys.Process } {
+    let cmd = std.sys.command("swayosd-client")
+    std.sys.arg(mut cmd, "--custom-progress")
+    std.sys.arg(mut cmd, progress_str(percent))
+    std.sys.arg(mut cmd, "--custom-progress-text")
+    std.sys.arg(mut cmd, "$percent%")
+    std.sys.arg(mut cmd, "--custom-icon")
+    std.sys.arg(mut cmd, icon_name(percent, muted))
+    // Best effort: a missing OSD client must not fail the volume change.
+    let shown: u8 = try {
+        std.sys.Process.run_status(cmd)?
+        1
+    } catch {
+        std.sys.IoError { .. } => 0
+    }
+    let _ = shown
+}
+
+priv fn run() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero, VolumeError } {
+    let args = std.os.args()
+    if args.len() == 0 {
+        std.sys.Stdio.eprintln(USAGE)
+        return 1
+    }
+    let state = wpctl_state()?
+    if args[0] == "up" {
+        let target = raise(state.percent)
+        set_volume(target)?
+        show_osd(target, state.muted)
+        0
+    } else if args[0] == "down" {
+        let target = lower(state.percent)
+        set_volume(target)?
+        show_osd(target, state.muted)
+        0
+    } else if args[0] == "mute" {
+        let target = snap(state.percent)
+        if target != state.percent {
+            set_volume(target)?
+        }
+        toggle_mute()?
+        show_osd(target, !state.muted)
+        0
+    } else {
+        std.sys.Stdio.eprintln(USAGE)
+        1
+    }
+}
+
+pub fn main() -> u8 needs { std.sys.Env, std.sys.Stdio, std.sys.Process } {
+    try {
+        run()?
+    } catch {
+        std.sys.IoError { .. } | std.sys.Nonzero { .. } => {
+            std.sys.Stdio.eprintln("desktop-volume.blood: audio command failed")
+            1
+        },
+        VolumeError.BadOutput => {
+            std.sys.Stdio.eprintln("desktop-volume.blood: could not read the current volume")
+            1
+        },
+    }
+}
+
+/// The next volume above `current`, snapped to the next multiple of 5.
+priv fn raise(current: u64) -> u64 {
+    if current >= MAX_PERCENT {
+        return MAX_PERCENT
+    }
+    let next = ((current / STEP) + 1) * STEP
+    if next > MAX_PERCENT { MAX_PERCENT } else { next }
+}
+
+/// The next volume below `current`, snapped to the next multiple of 5.
+priv fn lower(current: u64) -> u64 {
+    let value = if current > MAX_PERCENT { MAX_PERCENT } else { current }
+    if value % STEP == 0 {
+        if value >= STEP { value - STEP } else { 0 }
+    } else {
+        (value / STEP) * STEP
+    }
+}
+
+/// `current` rounded to the nearest multiple of 5.
+priv fn snap(current: u64) -> u64 {
+    let value = if current > MAX_PERCENT { MAX_PERCENT } else { current }
+    let rounded = ((value + STEP / 2) / STEP) * STEP
+    if rounded > MAX_PERCENT { MAX_PERCENT } else { rounded }
+}
