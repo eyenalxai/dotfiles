@@ -14,6 +14,7 @@ in
 {
   imports = [
     ./hardware-configuration.nix
+    ../../modules/apps/steam.nix
   ];
 
   assertions = [
@@ -66,6 +67,9 @@ in
 
   # Networking is shared in modules/system/network.nix; only the host name is set here.
   networking.hostName = hostName;
+
+  # Steam's Linux client requires X11 or XWayland.
+  programs.hyprland.xwayland.enable = true;
 
   # OpenCode runs as a user-managed service configured with
   # `opencode service set hostname 0.0.0.0`; opt the firewall rule in explicitly.

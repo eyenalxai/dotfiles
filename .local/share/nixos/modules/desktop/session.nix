@@ -1,11 +1,12 @@
-{ config, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   # Shared Hyprland/UWSM session and greetd autologin for box and mac.
   programs.hyprland = {
     enable = true;
     withUWSM = true;
-    xwayland.enable = false;
+    # Box enables XWayland for Steam in its host configuration.
+    xwayland.enable = lib.mkDefault false;
   };
 
   services.greetd = {

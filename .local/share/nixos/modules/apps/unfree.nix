@@ -7,5 +7,7 @@
     "1password-cli"
     "google-chrome"
     "happ-desktop"
+    "steam"
+    "steam-unwrapped"
   ];
 }
