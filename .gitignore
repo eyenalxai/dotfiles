@@ -2,6 +2,12 @@
 
 /*
 !/.gitignore
+!/AGENTS.md
+
+!/docs/
+/docs/*
+!/docs/agents/
+!/docs/agents/**
 
 !/.agents/
 /.agents/*
