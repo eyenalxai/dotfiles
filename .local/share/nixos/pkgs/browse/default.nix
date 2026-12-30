@@ -9,7 +9,7 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "browse";
-  version = "0.5.2";
+  version = "0.5.4";
 
   __structuredAttrs = true;
   strictDeps = true;
@@ -18,12 +18,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
     owner = "anomalyco";
     repo = "browse";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-iBB/EIO26eVXk3vTFGhW9DHTcRnjBRnCRKzoJiEWYOs=";
+    hash = "sha256-mY0SH/+t3DRB2Vh8njXVpXrYuPW3S3QNjNM9aHZYQGU=";
   };
 
   sourceRoot = "${finalAttrs.src.name}/rust";
 
-  cargoHash = "sha256-SJb5of8n6d6TUn5Zedi+X5iIFMxLjkcSyQnfiIoT/Xk=";
+  cargoHash = "sha256-mvqy5hfZfsWx6tSudIG4Bra3R4eg9d6X0mvjwYTCvyI=";
 
   cargoBuildFlags = [
     "--locked"

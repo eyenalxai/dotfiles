@@ -21,6 +21,17 @@
 let
   src = procheiroSrc;
 
+  uiPackages = [
+    wgpu-native
+    vulkan-loader
+    wayland
+    libxkbcommon
+    libxcb
+    freetype
+    harfbuzz
+    fontconfig
+  ];
+
   wgpuCC = writeShellScriptBin "wgpu-cc" ''
     exec ${blood.cc}/bin/clang \
       -DUI_LINUX_HAS_SHELL=1 -DUI_LINUX_HAS_TEXT=1 -DUI_LINUX_HAS_WGPU=1 \
@@ -31,14 +42,13 @@ let
       -isystem ${lib.getDev libxkbcommon}/include \
       -isystem ${lib.getDev libxcb}/include \
       -isystem ${lib.getDev wayland}/include \
-      -L${lib.getLib wgpu-native}/lib \
-      -Wl,-rpath,${lib.getLib wgpu-native}/lib \
+      ${lib.concatMapStringsSep " " (p: "-L${lib.getLib p}/lib -Wl,-rpath,${lib.getLib p}/lib") uiPackages} \
       "$@"
   '';
 
   deps = stdenvNoCC.mkDerivation {
     pname = "procheiro-blood-deps";
-    version = "0.3.0";
+    version = "0.4.0";
     inherit src;
     dontUnpack = true;
     dontFixup = true;
@@ -74,27 +84,55 @@ let
       runHook postInstall
     '';
   };
+
+  procheiroDev = stdenvNoCC.mkDerivation {
+    pname = "procheiro-dev";
+    version = "0.4.0";
+    inherit src;
+    dontUnpack = true;
+    nativeBuildInputs = [ blood ];
+    env = {
+      BLOOD_TOOLCHAIN = "local";
+      BLOOD_OFFLINE = "1";
+      BLOOD_SRC = "${blood.source}";
+      BLOOD_CC = "${wgpuCC}/bin/wgpu-cc";
+    };
+    buildPhase = ''
+      runHook preBuild
+      export HOME="$TMPDIR/home"
+      mkdir -p "$HOME"
+      cp -r ${src} "$TMPDIR/repo"
+      chmod -R u+w "$TMPDIR/repo"
+      cp -r ${deps} "$TMPDIR/blood-deps"
+      chmod -R u+w "$TMPDIR/blood-deps"
+      export BLOOD_PKG_CACHE="$TMPDIR/blood-deps"
+      cd "$TMPDIR/repo"
+      blood build procheiro-dev -o "$TMPDIR/procheiro-dev"
+      runHook postBuild
+    '';
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 "$TMPDIR/procheiro-dev" "$out/bin/procheiro-dev"
+      runHook postInstall
+    '';
+    meta = {
+      description = "Blood developer tool for Procheiro build and checks";
+      mainProgram = "procheiro-dev";
+    };
+  };
 in
-stdenv.mkDerivation {
+stdenvNoCC.mkDerivation {
   pname = "procheiro";
-  version = "0.3.0";
+  version = "0.4.0";
   inherit src;
   dontUnpack = true;
   nativeBuildInputs = [
     blood
+    procheiroDev
     autoPatchelfHook
     makeWrapper
   ];
-  buildInputs = [
-    wgpu-native
-    vulkan-loader
-    wayland
-    libxkbcommon
-    libxcb
-    freetype
-    harfbuzz
-    fontconfig
-  ];
+  buildInputs = uiPackages;
   env = {
     BLOOD_TOOLCHAIN = "local";
     BLOOD_OFFLINE = "1";
@@ -111,7 +149,7 @@ stdenv.mkDerivation {
     cp -r ${deps} "$TMPDIR/blood-deps"
     chmod -R u+w "$TMPDIR/blood-deps"
     export BLOOD_PKG_CACHE="$TMPDIR/blood-deps"
-    PROCHEIRO_BUILD_TMP="$TMPDIR" bash procheiro/build.sh -o "$TMPDIR/procheiro"
+    PROCHEIRO_BUILD_TMP="$TMPDIR" procheiro-dev build -o "$TMPDIR/procheiro"
     runHook postBuild
   '';
   installPhase = ''
